@@ -1,4 +1,5 @@
 import { get, put } from '@vercel/blob';
+import { freeDailyLimit } from '../src/quota.js';
 
 const FILE = 'stats.json';
 const FARMERS_BASE = 15; // Хэрэглэгчийн тоолуур энэ тооноос эхэлнэ (src/PlantAI.jsx-тэй ижил байх ёстой)
@@ -35,7 +36,7 @@ export default async function handler(req, res) {
 
   if (req.method === 'GET') {
     const stats = await readStats();
-    return res.status(200).json(stats);
+    return res.status(200).json({ ...stats, freeDailyLimit: freeDailyLimit() });
   }
 
   if (req.method === 'POST') {
@@ -46,7 +47,7 @@ export default async function handler(req, res) {
     const stats = await readStats();
     stats[key] = (stats[key] || 0) + 1;
     await writeStats(stats);
-    return res.status(200).json(stats);
+    return res.status(200).json({ ...stats, freeDailyLimit: freeDailyLimit() });
   }
 
   return res.status(405).json({ error: 'Method not allowed' });
