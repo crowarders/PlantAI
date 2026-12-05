@@ -1,0 +1,64 @@
++ node .cursor/skills/verify-plantai/scripts/drive.mjs launch
+status=ready
+url=http://127.0.0.1:4173
+pid=3540
+port=4173
+log=/tmp/plantai-verify-verify/vite.log
+heading=PlantAI
++ node .cursor/skills/verify-plantai/scripts/drive.mjs doctor
+status=ok
+url=http://127.0.0.1:4173
+port=4173
+pid=3540
+title=PlantAI - Ургамлын өвчин оношлогоо
+heading=PlantAI
+state=/tmp/plantai-verify-verify
++ node .cursor/skills/verify-plantai/scripts/drive.mjs open
+status=open
+url=http://127.0.0.1:4173/
+heading=PlantAI
+guest=cleared-local-storage
++ node .cursor/skills/verify-plantai/scripts/drive.mjs click --role button --name 📚 Лавлах
+status=clicked
++ node .cursor/skills/verify-plantai/scripts/drive.mjs expect-role --role heading --name 📚 Мэдлэгийн сан
+status=visible role=heading name="📚 Мэдлэгийн сан"
++ node .cursor/skills/verify-plantai/scripts/drive.mjs fill --placeholder 🔍 Өвчин, таримал хайх... --value Гельминтоспориоз
+status=filled
++ node .cursor/skills/verify-plantai/scripts/drive.mjs expect --text 1 өвчин
+status=visible text="1 өвчин"
++ node .cursor/skills/verify-plantai/scripts/drive.mjs expect --text Гельминтоспориоз
+status=visible text="Гельминтоспориоз"
++ node .cursor/skills/verify-plantai/scripts/drive.mjs expect --text 🌾 Буудай
+status=visible text="🌾 Буудай"
++ node .cursor/skills/verify-plantai/scripts/drive.mjs expect --text Helminthosporium sativum --exact false
+status=visible text="Helminthosporium sativum"
++ node .cursor/skills/verify-plantai/scripts/drive.mjs screenshot --path .cursor/skills/verify-plantai/artifacts/encyclopedia/results.png
+status=screenshot path=/workspace/.cursor/skills/verify-plantai/artifacts/encyclopedia/results.png bytes=81725
++ node .cursor/skills/verify-plantai/scripts/drive.mjs snapshot --path .cursor/skills/verify-plantai/artifacts/encyclopedia/results.aria.txt
+status=snapshot path=/workspace/.cursor/skills/verify-plantai/artifacts/encyclopedia/results.aria.txt bytes=1509
++ node .cursor/skills/verify-plantai/scripts/drive.mjs fill --placeholder 🔍 Өвчин, таримал хайх... --value qqqq-nomatch
+status=filled
++ node .cursor/skills/verify-plantai/scripts/drive.mjs expect --text 0 өвчин
+status=visible text="0 өвчин"
++ node .cursor/skills/verify-plantai/scripts/drive.mjs expect-absent --text Гельминтоспориоз
+status=absent text="Гельминтоспориоз"
++ node .cursor/skills/verify-plantai/scripts/drive.mjs fill --placeholder 🔍 Өвчин, таримал хайх... --value 
+status=filled
++ node .cursor/skills/verify-plantai/scripts/drive.mjs expect --text Бүх  --exact false
+status=visible text="Бүх "
++ node .cursor/skills/verify-plantai/scripts/drive.mjs expect-role --role button --name Эрх авах
+status=visible role=button name="Эрх авах"
++ node .cursor/skills/verify-plantai/scripts/drive.mjs click --role button --name 🐛 Хортон шавж
+status=clicked
++ node .cursor/skills/verify-plantai/scripts/drive.mjs fill --placeholder 🔍 Шавж, таримал хайх... --value Гессийн ялаа
+status=filled
++ node .cursor/skills/verify-plantai/scripts/drive.mjs expect --text 1 хортон шавж
+status=visible text="1 хортон шавж"
++ node .cursor/skills/verify-plantai/scripts/drive.mjs expect --text Гессийн ялаа
+status=visible text="Гессийн ялаа"
++ node .cursor/skills/verify-plantai/scripts/drive.mjs expect --text Mayetiola destructor --exact false
+status=visible text="Mayetiola destructor"
++ node .cursor/skills/verify-plantai/scripts/drive.mjs click --role button --name ← Буцах
+status=clicked
++ node .cursor/skills/verify-plantai/scripts/drive.mjs expect --text Ургамлын зургаа оруулна уу
+status=visible text="Ургамлын зургаа оруулна уу"
