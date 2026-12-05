@@ -1,5 +1,6 @@
 import { getSessionEmail, setCors } from "./_lib/auth.js";
 import { readUsers, effectiveTier } from "./_lib/users.js";
+import { freeDailyLimit } from "../src/quota.js";
 
 /* Anthropic руу дамжуулах прокси.
    Өмнө нь ирсэн ямар ч body-г серверийн API key-ээр дамжуулдаг нээлттэй
@@ -15,9 +16,6 @@ const MAX_MESSAGES = 24;      // чат сүүлийн 12 мессежийг л 
 const MAX_BLOCKS = 20;
 const THINKING_TYPES = ["disabled", "adaptive"]; // claude-sonnet-5: budget_tokens → 400
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
-
-const DEFAULT_FREE_DAILY_LIMIT = 30;
-const freeDailyLimit = () => Number(process.env.FREE_DAILY_AI_LIMIT) || DEFAULT_FREE_DAILY_LIMIT;
 
 /* ─── Хүсэлтийн body-г allow-list-ээр дахин бүтээх ─── */
 

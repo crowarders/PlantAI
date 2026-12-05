@@ -4,126 +4,9 @@ import { isNative, api, setToken, openExternal, API_BASE } from "./platform.js";
 import { compressImage, makeThumb } from "./image.js";
 import { WEED_DB, CONTROL_GUIDE, isGrassWeed, isParasiticWeed } from "./weedData.js";
 import { PEST_DB } from "./pestData.js";
-
-const DB = {
-  wheat:{name:"Буудай",icon:"🌾",diseases:[
-    {name:"Гельминтоспориоз",pathogen:"Helminthosporium sativum",type:"fungal",symptoms:"Үндэс илжирч навчин дээр толбо. Ишний угт хүрэн зурвас.",treatment:"Үр цэвэрлэх, сэлгэх тариалалт, фунгицид (тебуконазол)",severity:"high"},
-    {name:"Фузариоз",pathogen:"Fusarium spp.",type:"fungal",symptoms:"Соёог гэмтээж үхүүлнэ. Ишний уг хүрэнтнэ. Чийглэг үед ягаавтар өнгөр.",treatment:"Тэсвэртэй сорт, үрийн ариутгал, сэлгэх тариалалт",severity:"high"},
-    {name:"Навчин зэв",pathogen:"Puccinia triticina",type:"fungal",symptoms:"Навчны дээд хэсэгт зэвэн хүрэн зууван төвгөр 1-2мм. Навч хуйлран хатна.",treatment:"Тэсвэртэй сорт, фунгицид (пропиконазол)",severity:"medium"},
-    {name:"Септориоз",pathogen:"Septoria tritici",type:"fungal",symptoms:"Навч, иш, түрүүнд цайвар шар хүрэн толбонууд. Толбоны төвд хар пикнидүүд.",treatment:"Сэлгэх тариалалт, фунгицид, тэсвэртэй сорт",severity:"medium"},
-    {name:"Тоост харуу",pathogen:"Ustilago tritici",type:"fungal",symptoms:"Түрүү бүхэлдээ хар тоосорхог спор болж зөвхөн гол иш үлдэнэ.",treatment:"Системийн фунгицидээр үрийг боловсруулах",severity:"high"},
-    {name:"Хатуу харуу",pathogen:"Tilletia tritici",type:"fungal",symptoms:"Өвчтэй түрүү 5-10 см богино, хайрс дэрдийсэн, цэнхэр туяатай тод хар ногоон.",treatment:"Үрийн ариутгал, тэсвэртэй сорт",severity:"high"},
-    {name:"Ишний зэв",pathogen:"Puccinia graminis",type:"fungal",symptoms:"Иш, навчны углуурга дээр том хүрэн/хар төвгөр.",treatment:"Тэсвэртэй сорт, фунгицид",severity:"high"},
-    {name:"Шар зэв",pathogen:"Puccinia glumarum",type:"fungal",symptoms:"Навчин дээр эгнээгээр байрласан жижиг шар төвгөрүүд.",treatment:"Тэсвэртэй сорт, эрт илрүүлэх",severity:"medium"},
-    {name:"Үетний гуалах",pathogen:"Blumeria graminis",type:"fungal",symptoms:"Навч, иш, углуургад цагаан хөвсгөр өнгөр үүсч, хожим саарал болж хар цэгтэй (клейстотеци) болно. Амьсгалах гадаргууг багасгаж, бутлалт муудна.",treatment:"Тэсвэртэй сорт тарих, агротехникийн цогцолбор арга хэмжээ, фунгицид заавраар",severity:"medium"},
-    {name:"Үндэсний хузуувчийн илжрэл",pathogen:"Pseudocercosporella herpotrichoides",type:"fungal",symptoms:"Ишний угт хүрэн 'нүдэн' хэлбэрийн толбо (eyespot) үүсч, дотор нь хар мөөгөнцрийн эд агуулна. Ургамал хялран уначихдаг, ургац буурна.",treatment:"Тэсвэртэй сортын том фракцын үр сонгох, ЭТС мөрдөх, үрийг Скарлет/Тебу-60-оор ариутгах",severity:"medium"},
-    {name:"Давжаа харуу",pathogen:"Tilletia controversa",type:"fungal",symptoms:"Халдвартай ургамал эрүүл ургамлаас 1.5-4 дахин богино, олон иш (50 хүртэл) үүснэ. Түрүү нягт, богино, дотор нь тоосорхог хар спор (телиоспор)-оор дүүрнэ.",treatment:"Олон талбайт ЭТС мөрдөх, том фракцын эрүүл үрээр тарих, системийн фунгицидээр үр ариутгах",severity:"high"},
-    {name:"Түрүүний фузариоз",pathogen:"Fusarium spp.",type:"fungal",symptoms:"Түрүүн дээр цайвар ягаан/улаан туяа, дэрэнцэр үүснэ. Их өвчилсөн үрээр хийсэн гурил хортой ('согтоодог талх') аммиак ялгаруулна.",treatment:"Олон талбайт ЭТС мөрдөх, тэсвэртэй сорт, хөрсийг хөмрүүлж хагалах, Титул дуо/Титул-390 фунгицид 50% цэцэглэлтийн үед",severity:"critical"},
-  ]},
-  barley:{name:"Арвай",icon:"🌿",diseases:[
-    {name:"Чулуут харуу",pathogen:"Ustilago hordei",type:"fungal",symptoms:"Түрүү нилэнхүйдээ хатуу хар өнгөтэй болж хувирна.",treatment:"Үрийн ариутгал, тэсвэртэй сорт",severity:"high"},
-    {name:"Тоост харуу",pathogen:"Ustilago nuda",type:"fungal",symptoms:"Түрүү бүхэлдээ хар тоосорхог спор болж зөвхөн гол иш үлдэнэ.",treatment:"Системийн фунгицидээр үрийг боловсруулах",severity:"high"},
-    {name:"Давжаа зэв",pathogen:"Puccinia hordei",type:"fungal",symptoms:"Навчин дээр жижигхэн шар өнгөтэй төвгөрүүд.",treatment:"Тэсвэртэй сорт, фунгицид",severity:"medium"},
-    {name:"Судалт толбожилт",pathogen:"Pyrenophora graminea",type:"fungal",symptoms:"Соёолж эхлэх үед навчин дээр шар зурвас, ирмэгний дагуу сунадаг. Толбо хурдан ургаж навч бүхэлдээ хатаж үхнэ. Түрүү сайн хөгжихгүй буюу ариутгагдана.",treatment:"Тэсвэртэй сорт тарих, үрийг Скарлет/Тебу-60 фунгицидээр ариутгах",severity:"high"},
-    {name:"Торон толбожилт",pathogen:"Pyrenophora teres",type:"fungal",symptoms:"Навчин дээр торон хэлбэрийн хүрэн зурвас толбо үүсч, шарлаж хатна.",treatment:"ЭТС мөрдөх, ургамлын үлдэгдлийг зайлуулах, үрийг Скарлет/Тебу-60-оор ариутгах",severity:"medium"},
-    {name:"Хар хүрэн толбожилт",pathogen:"Bipolaris sorokiniana",type:"fungal",symptoms:"Навчин дээр хар саарал/цайвар хүрэн зурвас толбо навчны уртын дагуу сунана, төв хэсэг цайвар. Ишний доод хэсэг гэмтэж ургамал налж болно.",treatment:"ЭТС мөрдөх, хөрсийг хөмрүүлж хагалах, тэсвэртэй сорт, үрийн ариутгал",severity:"medium"},
-    {name:"Хүрээт толбожилт",pathogen:"Rhynchosporium secalis",type:"fungal",symptoms:"Навчин дээр цайвар саарал-ногоон өнгийн, бараан хүрээтэй усархаг том толбо ('scald' шарх шиг) үүснэ.",treatment:"Тэсвэртэй сорт, ЭТС мөрдөх, үрийн ариутгал",severity:"medium"},
-  ]},
-  potato:{name:"Төмс",icon:"🥔",diseases:[
-    {name:"Фитофтор",pathogen:"Phytophthora infestans",type:"fungal",symptoms:"Навчны захаар хар хүрэн толбо. Доод талд цагаан өнгөр. Булцуунд хонхойсон хүрэн толбо.",treatment:"Фунгицид (манкозеб, металаксил), тэсвэртэй сорт",severity:"critical"},
-    {name:"Альтернариоз",pathogen:"Alternaria solani",type:"fungal",symptoms:"Навчин дээр цагирган хүрээтэй бараан-хүрэн толбо.",treatment:"Фунгицид, сэлгэх тариалалт, тэжээлийн бодис хангах",severity:"medium"},
-    {name:"Хуурай илжрэл",pathogen:"Fusarium spp.",type:"fungal",symptoms:"Хадгалалтанд бор-саарал толбо. Булцуу хатааран хөнгөн болно.",treatment:"Хадгалалтын нөхцөл сайжруулах, гэмтэлгүй булцуу хадгалах",severity:"medium"},
-    {name:"Хар цахлай",pathogen:"Rhizoctonia solani",type:"fungal",symptoms:"Булцуун дээр хар склероци. Соёог торлон бүрхэж хүрэн толбо.",treatment:"Эрүүл үрийн материал, хөрс боловсруулах",severity:"medium"},
-    {name:"Энгийн цахлай",pathogen:"Streptomyces scabies",type:"bacterial",symptoms:"Булцуунд товгор, хонхорхой, шарх. Хуурай халуун жилд ихэснэ.",treatment:"Хөрсний pH бууруулах, сэлгэх тариалалт, усалгаа нэмэх",severity:"low"},
-    {name:"Цагирган илжрэл",pathogen:"Corynebacterium sepedonicum",type:"bacterial",symptoms:"Иш огтлоход судал хүрэнтэн цагираг. Булцуу зүсэхэд шаравтар салст.",treatment:"Эрүүл үрийн материал, багаж ариутгах",severity:"critical"},
-    {name:"Хар хөл",pathogen:"Pectobacterium phytophthorium",type:"bacterial",symptoms:"Үндэсний хүзүүвч харлан ялзарна. Навч мушгирч гандан шарлана.",treatment:"Эрүүл үрийн материал, хуурай нөхцөлд хадгалах",severity:"high"},
-    {name:"Навч хуйлрах (PLRV)",pathogen:"PLRV вирус",type:"viral",symptoms:"Доод навчнаас цайрч гол судлаараа хуйлрана. Навч хатуу хэврэг.",treatment:"Эрүүл үрийн материал, бөөстэй тэмцэх",severity:"high"},
-    {name:"PVY вирус",pathogen:"PVY вирус",type:"viral",symptoms:"Навч үрчлээтэн цоохортох, хумийж гадаргуу үрчийнэ. Ургац 40% буурна.",treatment:"Бөөстэй тэмцэх, эрүүл үрийн материал",severity:"high"},
-  ]},
-  cabbage:{name:"Байцаа",icon:"🥬",diseases:[
-    {name:"Хар хөл",pathogen:"Olpidium brassicae",type:"fungal",symptoms:"Үрслэгийн иш нарийсан харлаж тахийна. Ургамал үхнэ.",treatment:"Хөрс сэлгэх, шигүү тарихгүй, усалгааг зохицуулах",severity:"high"},
-    {name:"Гүвдрүү",pathogen:"Plasmodiophora brassicae",type:"fungal",symptoms:"Навч цайвар ногоон шар. Үндэс дээр ур гүвдрүү.",treatment:"Шохойлох (pH 7.2+), 7 жилийн сэлгэх тариалалт",severity:"critical"},
-    {name:"Саарал илжрэл",pathogen:"Botrytis cinerea",type:"fungal",symptoms:"Хадгалалтын үед навч нялцайн ялзарч саарал хөгцөөр хучигдана.",treatment:"2-3 хамгаалалтын навчтай хадгалах, агуулахыг гэрэлтүүлэх",severity:"medium"},
-    {name:"Судлын бактериоз",pathogen:"Xanthomonas campestris",type:"bacterial",symptoms:"Навчны захаас шарлаж хатна. Судлууд харласан.",treatment:"Эрүүл үрийн материал, дулаан усаар үрийг боловсруулах",severity:"high"},
-    {name:"Салслаг бактериоз",pathogen:"Erwinia carotovora",type:"bacterial",symptoms:"Навчинд бор усархаг толбууд. Толгой дотроосоо илжирнэ.",treatment:"Хортонтой тэмцэх, механик гэмтлээс хамгаалах",severity:"high"},
-    {name:"Фузариозын сульдаа",pathogen:"Fusarium brassicae",type:"fungal",symptoms:"Доод хэсгийн навч нэг талаасаа шарлаж гандана, дараа нь толгой руу тархана. Ишний хөндлөн огтлолд судасны хүрэнтэлт.",treatment:"Өвчилсөн ургамлыг устгах, үрийг 45-50°C усанд 20 минут ариутгах, эрүүл суулгац, пестицид заавраар",severity:"high"},
-  ]},
-  onion:{name:"Сонгино",icon:"🧅",diseases:[
-    {name:"Зэв",pathogen:"Puccinia porri",type:"fungal",symptoms:"Цоорон дээр цайвар шаргал зууван толбо.",treatment:"Фунгицид, сэлгэх тариалалт",severity:"medium"},
-    {name:"Хуурмаг гуалах",pathogen:"Peronospora destructor",type:"fungal",symptoms:"Ургамлын өнгө хувирч цоор шарлан унана. Чийгтэй үед саарал өнгөр.",treatment:"Фунгицид (ридомил), сэлгэх тариалалт",severity:"high"},
-    {name:"Харуу",pathogen:"Urocystis cepulae",type:"fungal",symptoms:"Цоорон дээр саарал/харавтар зурвас хэлбэрийн хөөсөн толбо.",treatment:"Эрүүл үрийн материал, хөрс ариутгах",severity:"high"},
-    {name:"Хүзүүвчийн илжрэл",pathogen:"Botrytis allii",type:"fungal",symptoms:"Хүзүүвчээсээ саарал хөвсгөр хөгц. Эд зөөлөрч шаравтар шүүс.",treatment:"Хадгалалтын чийг дулааны горимыг сахих",severity:"medium"},
-    {name:"Бактерийн нойтон илжрэл",pathogen:"Erwinia carotovora",type:"bacterial",symptoms:"Махлаг эдүүд зөөлөрч өмхий үнэртэй.",treatment:"Хуурай сэрүүн нөхцөлд хадгалах",severity:"high"},
-    {name:"Ёроолын илжрэл",pathogen:"Fusarium oxysporum f. cepae",type:"fungal",symptoms:"Ургамал шарлаж хатах, доод хэсгийн навч цоохор болно. Ёроолын хэсэг цайвар/ягаавтар хэлбэрийн ялзарч, хадгалалтын үед үргэлжлэн тархана.",treatment:"ЭТС мөрдөх, эрүүл суулгацын материал, өвчилсөн үлдэгдлийг устгах, фунгицид",severity:"high"},
-  ]},
-  garlic:{name:"Сармис",icon:"🧄",diseases:[
-    {name:"Ногоон хөгц",pathogen:"Penicillium glaucum",type:"fungal",symptoms:"Хумсны гадаргууд хөх ногоон сэвсгэр хөгцөөр бүрхэгдэнэ.",treatment:"Хуурай сэрүүн нөхцөлд хадгалах",severity:"medium"},
-  ]},
-  carrot:{name:"Лууван",icon:"🥕",diseases:[
-    {name:"Фомоз",pathogen:"Phoma rostrupii",type:"fungal",symptoms:"Ишний доод хэсэгт бараан зурвас, хөх ягаан толбо.",treatment:"Сэлгэх тариалалт, ургамлын үлдэгдлийг устгах",severity:"medium"},
-    {name:"Цагаан ялзрал",pathogen:"Sclerotinia sclerotiorum",type:"fungal",symptoms:"Лууван зөөлөрч цагаан хөгц тогтоно. Хар склероци.",treatment:"Гэмтэлгүй хураах, хадгалалтын температур бууруулах",severity:"medium"},
-    {name:"Саарал ялзрал",pathogen:"Botrytis cinerea",type:"fungal",symptoms:"Үзүүрээс бор саарал хөвсгөр өнгөр, хар склероци.",treatment:"Тарих хугацааг зөв сонгох, агуулахыг ариутгах",severity:"medium"},
-  ]},
-  beet:{name:"Манжин",icon:"🟣",diseases:[
-    {name:"Церкоспориоз",pathogen:"Cercospora beticola",type:"fungal",symptoms:"Навчинд жижиг цайвар бор улаан бор хүрээтэй 2-3мм толбо.",treatment:"Тэсвэртэй сорт, фунгицид, ургамлын үлдэгдлийг гүн хучих",severity:"medium"},
-    {name:"Шилбэжилт",pathogen:"Олон шалтгаант",type:"complex",symptoms:"Иш харлаж нарийсан хатна. Ургамал үхэх эсвэл ургалт зогсонги.",treatment:"Хугацаандаа тарих, зөв гүнд тарих, чанартай үр хэрэглэх",severity:"medium"},
-  ]},
-  tomato:{name:"Лооль",icon:"🍅",diseases:[
-    {name:"Фитофтор",pathogen:"Phytophthora infestans",type:"fungal",symptoms:"Навчны үзүүр захаас хүрэн хар толбо. Чийгтэй үед цагаан саарал өнгөр.",treatment:"Фунгицид, агааржуулалт сайжруулах, доод навчыг авах",severity:"critical"},
-    {name:"Альтернариоз",pathogen:"Alternaria solani",type:"fungal",symptoms:"Навчинд бор хүрэн үелсэн хүрээтэй толбо. Жимсний шилбэ орчимд хар хөгц.",treatment:"Фунгицид, сэлгэх тариалалт, тэсвэртэй сорт",severity:"high"},
-    {name:"Септориоз",pathogen:"Septoria lycopersici",type:"fungal",symptoms:"Навчинд хар хүрээтэй 2-3мм цагаан толбо.",treatment:"Ургамлын үлдэгдлийг устгах, фунгицид, агааржуулалт",severity:"medium"},
-    {name:"Оройн илжрэл",pathogen:"Кальцын дутагдал",type:"abiotic",symptoms:"Жимсний оройд бараан усархаг толбо.",treatment:"Кальцын бордоо, жигд усалгаа",severity:"medium"},
-  ]},
-  cucumber:{name:"Хэмх",icon:"🥒",diseases:[
-    {name:"Гуалах",pathogen:"Erysiphe communis",type:"fungal",symptoms:"Доод навчнуудад цагаан саарал өнгөр. Навч ишийг бүрхэнэ.",treatment:"Фунгицид (хүхэр), агааржуулалт, тэсвэртэй сорт",severity:"medium"},
-    {name:"Аскохитоз",pathogen:"Ascochyta cucumis",type:"fungal",symptoms:"Навчинд том хүрэн бор толбо. Иш ялзарч хагарна.",treatment:"Хүлэмжийн ариутгал, фунгицид, агааржуулалт",severity:"high"},
-    {name:"Бактерийн толбожилт",pathogen:"Pseudomonas syringae pv. lachrymans",type:"bacterial",symptoms:"Навчны судлын дагуу өнцөг хэлбэрийн толбууд.",treatment:"Эрүүл үрийн материал, хүлэмжийг агааржуулах",severity:"critical"},
-  ]},
-  apple:{name:"Алим",icon:"🍎",diseases:[
-    {name:"Цахлай",pathogen:"Venturia inaequalis",type:"fungal",symptoms:"Навчинд хар ногоон үсэрхэг дугуй толбо. Жимсэнд ан цав.",treatment:"Фунгицид, намрын навч цэвэрлэх, тэсвэртэй сорт",severity:"critical"},
-    {name:"Хүрэн илжрэл",pathogen:"Monilinia fructigena",type:"fungal",symptoms:"Жимсэнд хүрэн толбо хурдацтай томорч бүхэлд нь эзэлнэ.",treatment:"Өвчтэй жимсийг устгах, фунгицид, шавьжтай тэмцэх",severity:"high"},
-    {name:"Хлороз",pathogen:"Тэжээлийн дутагдал",type:"abiotic",symptoms:"Навчны өнгө хувирч судлууд ногоон үлдэж хоорондох эд шарлана.",treatment:"Төмөр, марганец, магни бордоо",severity:"low"},
-  ]},
-  seabuckthorn:{name:"Чацаргана",icon:"🟠",diseases:[
-    {name:"Вертицеллиозын сульдаа",pathogen:"Verticillium dahliae",type:"fungal",symptoms:"Навч тургороо алдаж цайна, бүх навч унаж үндэс хатна.",treatment:"Өвчтэй модыг ухаж шатааж устгах",severity:"critical"},
-    {name:"Фузариозын сульдаа",pathogen:"Fusarium spp.",type:"fungal",symptoms:"Хамгийн хор хөнөөлтэй. Үндэс хатаж үхнэ.",treatment:"Өвчилсөн хэсгийг шатааж устгах",severity:"critical"},
-    {name:"Цахлай",pathogen:"Мөөгөнцөр",type:"fungal",symptoms:"Навч жимсэнд хар хүрэн толбо. Жимс хорчийж хатна.",treatment:"Өвчтэй мөчрийг тайрч устгах, фунгицид",severity:"high"},
-  ]},
-  currant:{name:"Үхэр нүд",icon:"🫐",diseases:[
-    {name:"Гуалих",pathogen:"Sphaerotheca mors uvae",type:"fungal",symptoms:"Навч, мөчир, жимсэнд цагаан хөвсгөр өнгөр.",treatment:"Мөчрийн оройг тайрах, фунгицид, тэсвэртэй сорт",severity:"high"},
-    {name:"Антракноз",pathogen:"Pseudopeziza ribis",type:"fungal",symptoms:"Доод навчинд жижиг хүрэн толбо. Навч хатаж эрт унана.",treatment:"Намрын навч устгах, фунгицид",severity:"medium"},
-    {name:"Баганан зэв",pathogen:"Cronartium ribicola",type:"fungal",symptoms:"Навчны дээд талд цайвар шар толбо, доод талд шаргал төвгөр.",treatment:"Тэсвэртэй сорт, фунгицид",severity:"medium"},
-  ]},
-  grape:{name:"Усан үзэм",icon:"🍇",diseases:[
-    {name:"Гуалих",pathogen:"Uncinula necator",type:"fungal",symptoms:"Жимсэнд цагаан мицели бүрэн бүрхэнэ.",treatment:"Хүхэрлэг бэлдмэл, фунгицид, агааржуулалт",severity:"critical"},
-    {name:"Хуурмаг гуалих",pathogen:"Plasmopara viticola",type:"fungal",symptoms:"Навчинд цайвар шаргал толбо. Навч хугарч унана.",treatment:"Зэс агуулсан бэлдмэл, фунгицид",severity:"high"},
-  ]},
-  corn:{name:"Эрдэнэшиш",icon:"🌽",diseases:[
-    {name:"Цэврүүт харуу",pathogen:"Ustilago maydis",type:"fungal",symptoms:"Навч, иш, боргоцойд ур үүсч дотор спор дүүрнэ.",treatment:"Тэсвэртэй сорт, сэлгэх тариалалт",severity:"high"},
-    {name:"Бактерийн сульдаа",pathogen:"Pseudomonas avenae",type:"bacterial",symptoms:"Навчинд ус гүйсэн мэт гэмтэл. Навч мушгирна.",treatment:"Тэсвэртэй сорт, сэлгэх тариалалт",severity:"medium"},
-  ]},
-  rapeseed:{name:"Рапс",icon:"🌻",diseases:[
-    {name:"Хар хөлт өвчин",pathogen:"Leptosphaeria maculans",type:"fungal",symptoms:"Навчинд саарал бөөрөнхий толбо, дотор нь хар пикниди. Ишний суурьт бараан хомхойлт үүсэж ургамал хялрана. Ишний хөндлөн огтлолд хар эдийн гэмтэл. Хүнд үед ургамал унаж ургац алдагдана.",treatment:"Фунгицид: Azoxystrobin, Pyraclostrobin. Үрийн боловсруулалт: Thiram, Carbendazim. Propiconazole 25 EC (0.05%) навчны шүршлэг. Эхний шинж тэмдэг дээр фунгицид хэрэглэх.",severity:"high"},
-    {name:"Склеротиниа ишний ялзрал",pathogen:"Sclerotinia sclerotiorum",type:"fungal",symptoms:"Ишинд усархаг толбо үүсч цайвар цагаан болж хатна. Цагаан хөвөнлөг мицели ишийг бүрнэ. Ишний дотор ба гадна талд хар склеротий бий болно. Ургамал гэнэт хялраж үхнэ. Цэцэглэлтийн үеэр халдвар тохиолдно.",treatment:"Фунгицид: Boscalid (Endura) цэцэглэлтийн 20-50% үед. Fluazinam, Iprodione фунгицидүүд. Vertisan (Penthiopyrad) 16-20 fl oz/A. Халдварлагдсан ургамлыг устгах.",severity:"high"},
-    {name:"Булчирхайт үндэсний өвчин",pathogen:"Plasmodiophora brassicae",type:"fungal",symptoms:"Үндэс хавагнаж булчирхай хэлбэрийн хавдар үүснэ. Ургамал шарлаж хялрана, ус шимж чадахгүй. Хөрсөнд 20 жил амьдрах спорууд.",treatment:"Шохойлох: хөрсний pH 7.0+ болгох. Кальцийн цианамид. Үрийн боловсруулалт: Azoxystrobin, Fludioxonil. Био хяналт: Didymella macrostoma.",severity:"high"},
-    {name:"Альтернари хар толбот өвчин",pathogen:"Alternaria brassicae",type:"fungal",symptoms:"Навчинд бараан саарал бөөрөнхий толбо, дотор нь давхар цагираг. Ишинд ба үр тарианд хар толбо. Буурцагууд хатаж хагарна. Боловсорсон үед хамгийн их халдварлагдана.",treatment:"Mancozeb (Dithane M-45) 0.2% шүршлэг. Trifloxystrobin + Tebuconazole (Nativo). Difenoconazole (Score 25 EC). Iprodione + Carbendazim хослол.",severity:"medium"},
-    {name:"Хуурамч хөгц",pathogen:"Hyaloperonospora parasitica",type:"fungal",symptoms:"Навчны доод талд цагаан хөвөнлөг өсөлт. Дээд талд шар толбо. Навч хатаж унана. Чийглэг дулаан нөхцөлд хурдан тархана.",treatment:"Үрийн боловсруулалт: Metalaxyl (Apron 35 SD) 6г/кг үр. Ridomil MZ (0.2%) 45-50 хоногтой үед. Mancozeb (0.2%) 60-65 хоногтой үед. Fosetyl-Al фунгицид.",severity:"medium"},
-    {name:"Цагаан зэв",pathogen:"Albugo candida",type:"fungal",symptoms:"Навчны доод талд цагаан цэврүү хэлбэрийн толбо. Дээд талд шар-ногоон толбо. Цэцэглэлтийн эрхтэнд гажуудал (staghead). Ишинд хавагнал.",treatment:"Ridomil MZ (Metalaxyl + Mancozeb) 0.2%. Carbendazim 50% WP + Mancozeb M-45 үрийн боловсруулалт. Propiconazole 25 EC (0.05-0.1%). Зэс агуулсан фунгицид.",severity:"medium"},
-    {name:"Жинхэнэ хөгц",pathogen:"Erysiphe cruciferarum",type:"fungal",symptoms:"Навчинд цагаан нунтаг хэлбэрийн мөөгөнцрийн өсөлт. Ишинд ба буурцагт тархана. Хуурай дулаан цагт хурдан тархана. Навч шарлаж эрт хатна. Ургац 10-20% буурна.",treatment:"Хүхэрт бэлдмэлүүд. Propiconazole, Tebuconazole навчны шүршлэг. Difenoconazole (Score). Нунтаг хүхэр (Wettable sulfur) шүршлэг.",severity:"low"},
-    {name:"Фузари хялрал",pathogen:"Fusarium oxysporum f.sp. conglutinans",type:"fungal",symptoms:"Ургамлын нэг тал шарлаж хялрана. Ишний хөндлөн огтлолд бор судасны гэмтэл. Навч доороос дээш шарлаж хатна. Хөрс дулаан (>24°C) үед тархана.",treatment:"Carbendazim, Thiophanate-methyl хөрсний фунгицид. Үрийн боловсруулалт: Trichoderma viride + Carbendazim. Био хяналт: Trichoderma harzianum. Pseudomonas fluorescens.",severity:"medium"},
-    {name:"Астерын шарлалт",pathogen:"Aster Yellows Phytoplasma",type:"viral",symptoms:"Цэцэг ногоон болж гажуудна. Навч шарлаж жижигрэнэ. Буурцаг гажуудалтай. Ургамлын өсөлт удааширна. Aster leafhopper шавжаар дамждаг.",treatment:"Шууд эмчилгээ байхгүй. Leafhopper-ийн эсрэг инсектицид: Lambda-cyhalothrin, Deltamethrin. Халдварлагдсан ургамлыг шуурхай устгах.",severity:"medium"},
-    {name:"Вертицилл судалт өвчин",pathogen:"Verticillium longisporum",type:"fungal",symptoms:"Ишинд нэг эсвэл хоёр талдаа судалт шинж тэмдэг. Навч шарлаж нэг талдаа хялрана. Ишний хөндлөн огтлолд бараан судасны гэмтэл. Ургамал эрт боловсорч ургац буурна.",treatment:"Бүртгэлтэй фунгицид байхгүй. Био хяналт судлагдаж байна. Халдварлагдсан ургамлыг устгаж шатаах.",severity:"medium"},
-  ]},
-  watermelon:{name:"Тарвас",icon:"🍉",diseases:[
-    {name:"Альтернариоз",pathogen:"Alternaria cucumerina",type:"fungal",symptoms:"Навчинд цайвар бор өнгийн толбо үүсч богино хугацаанд томорч гадаргууг бүрхэнэ. Жимсэнд хонхойсон дугуй шарх, чийгтэй үед ягаавтар хөгц ургана.",treatment:"Таримлын сэлгээ мөрдөх, ургацын үлдэгдлийг устгах, эхний шинж тэмдэг дээр 2-3 долоо хоногийн зайтай фунгицид шүршиж давтах",severity:"medium"},
-  ]},
-  melon:{name:"Гуа",icon:"🍈",diseases:[
-    {name:"Хуурмаг гуалах",pathogen:"Pseudoperonospora cubensis",type:"fungal",symptoms:"Навчны ар талд саарал-ягаан өнгийн спорын бөөгнөрөл, дээд талд толбо. Гэмтсэн навч бор өнгөтэй болж унана, жимс томрохгүй.",treatment:"Эрүүл үрээр тариалах, сэлгээ мөрдөх, өвчилсөн үлдэгдлийг намар цэвэрлэж устгах, фунгицид",severity:"high"},
-  ]},
-  rye:{name:"Хөх тариа",icon:"🟤",diseases:[
-    {name:"Ишний харуу",pathogen:"Urocystis occulta",type:"fungal",symptoms:"Ургамлын иш болон навчны судлын дагуу бага зэрэг гүдгэр, саарал-хөхөвтөр туш судал (цэврүү) үүснэ. Хожим хагарч хар тоосорхог спор цацагдана. Иш сулрч хугарна.",treatment:"Эрүүл том фракцын үр сонгож тарих, ЭТС мөрдөх, үрийг Скарлет/Тебу-60 фунгицидээр ариутгаж тарих",severity:"high"},
-  ]},
-};
+import { DB } from "./diseaseData.js";
+import { catalogCounts, catalogSummary } from "./catalog.js";
+import { DEFAULT_FREE_DAILY_LIMIT } from "./quota.js";
 
 /* ═══ ТАРИАЛАЛТЫН ХУАНЛИ — Монголын богино ургалтын улирал (5-9 сар) ═══ */
 const MONTHS=["1","2","3","4","5","6","7","8","9","10","11","12"];
@@ -342,19 +225,29 @@ export default function PlantAI(){
   })(); },[]);
 
   const [stats,setStats]=useState(loadLocalStats);
+  /* Серверийн FREE_DAILY_AI_LIMIT. API байхгүй (локал vite) үед quota.js-ийн тогтмол. */
+  const [freeDailyAiLimit,setFreeDailyAiLimit]=useState(DEFAULT_FREE_DAILY_LIMIT);
+  const applyServerStats=(data)=>{
+    if(!data||typeof data!=="object")return;
+    const limit=Number(data.freeDailyLimit);
+    if(Number.isFinite(limit))setFreeDailyAiLimit(limit);
+    if(Number.isFinite(data.farmers)&&Number.isFinite(data.diagnoses)){
+      const next={farmers:data.farmers,diagnoses:data.diagnoses};
+      setStats(next);saveLocalStats(next);
+    }
+  };
   useEffect(()=>{ (async()=>{
     try{
       const r=await api("/api/stats");
       if(!r.ok)throw new Error("bad status");
-      const data=await r.json();
-      if(Number.isFinite(data.farmers)&&Number.isFinite(data.diagnoses)){setStats(data);saveLocalStats(data);}
-    }catch{ /* /api/stats байхгүй (жишээ нь: локал vite dev) үед localStorage-той хэвээр үлдэнэ */ }
+      applyServerStats(await r.json());
+    }catch{ /* /api/stats байхгүй (жишээ нь: локал vite dev) үед localStorage болон тогтмол хязгаар үлдэнэ */ }
   })(); },[]);
   const bumpStat=(key)=>{
     setStats(prev=>{const next={...prev,[key]:prev[key]+1};saveLocalStats(next);return next;});
     api("/api/stats",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({key})})
       .then(r=>r.ok?r.json():null)
-      .then(data=>{if(data&&Number.isFinite(data.farmers)&&Number.isFinite(data.diagnoses)){setStats(data);saveLocalStats(data);}})
+      .then(applyServerStats)
       .catch(()=>{});
   };
 
@@ -363,6 +256,7 @@ export default function PlantAI(){
   const sevMap={low:{bg:"#052e16",c:"#4ade80",l:"Бага"},medium:{bg:"#422006",c:"#fbbf24",l:"Дунд"},high:{bg:"#431407",c:"#f97316",l:"Өндөр"},critical:{bg:"#450a0a",c:"#ef4444",l:"Маш өндөр"}};
   const typeL={fungal:"🍄 Мөөгөнцөр",bacterial:"🦠 Бактер",viral:"🧬 Вирус",abiotic:"🌡 Халдваргүй",complex:"⚠ Холимог"};
   const allD=Object.entries(DB).flatMap(([k,c])=>c.diseases.map(d=>({...d,crop:c.name,icon:c.icon,cropKey:k})));
+  const counts=catalogCounts();
 
   const login=async()=>{
     setErr("");
@@ -951,10 +845,10 @@ JSON БҮТЭЦ:
           <p className="hero-tag" style={{color:"var(--t)",fontSize:16,fontWeight:600,marginTop:8,maxWidth:520,marginInline:"auto"}}>Ургамлын өвчний зургийг оруулж өвчнийг нь оношил, хэрхэн эмчлэх талаар мэдэж аваарай</p>
           <p className="hero-big" style={{color:"var(--t2)",fontSize:13,marginTop:6}}>Монголын тариаланчдын AI туслах • Хиймэл оюунаар 10 секундэд</p>
           <div className="hero-big" style={{display:"flex",flexWrap:"wrap",gap:8,justifyContent:"center",marginTop:14}}>
-            <span className="chip">✅ {allD.length}+ өвчин оношилдог</span>
+            <span className="chip">✅ {counts.diseases}+ өвчин оношилдог</span>
             <span className="chip">⚡ 10 секундэд хариу</span>
             <span className="chip">🌐 Бүрэн Монголоор</span>
-            <span className="chip">🌾 16 таримал</span>
+            <span className="chip">🌾 {counts.crops} таримал</span>
           </div>
         </div>
       </div>}
@@ -1115,7 +1009,7 @@ JSON БҮТЭЦ:
             <div style={{display:"flex",flexWrap:"wrap",gap:10,marginBottom:30}}>
               {[
                 {n:String(stats.farmers),l:"Идэвхтэй тариаланч"},
-                {n:allD.length+"+",l:"Оношилдог өвчин"},
+                {n:counts.diseases+"+",l:"Оношилдог өвчин"},
                 {n:String(stats.diagnoses),l:"Хийсэн оношлогоо"},
                 {n:"94%",l:"Оношийн нарийвчлал"},
               ].map((s,i)=>(
@@ -1509,7 +1403,7 @@ JSON БҮТЭЦ:
         {/* ══════ ENCYCLOPEDIA ══════ */}
         {tab==="encyclopedia"&&(
           <div className="up">
-            <div style={{marginBottom:14}}><div style={{display:"flex",alignItems:"center",justifyContent:"space-between"}}><h2 style={{fontFamily:"'Playfair Display',serif",fontSize:22,color:"var(--g)"}}>📚 Мэдлэгийн сан</h2><button className="btn btn-o" style={{padding:"5px 12px",fontSize:11}} onClick={()=>setTab("diagnose")}>← Буцах</button></div><p style={{fontSize:12,color:"var(--t3)",marginTop:4}}>{allD.length}+ өвчин • {PEST_DB.length}+ хортон шавж • {Object.keys(DB).length} таримал</p></div>
+            <div style={{marginBottom:14}}><div style={{display:"flex",alignItems:"center",justifyContent:"space-between"}}><h2 style={{fontFamily:"'Playfair Display',serif",fontSize:22,color:"var(--g)"}}>📚 Мэдлэгийн сан</h2><button className="btn btn-o" style={{padding:"5px 12px",fontSize:11}} onClick={()=>setTab("diagnose")}>← Буцах</button></div><p style={{fontSize:12,color:"var(--t3)",marginTop:4}}>{catalogSummary()}</p></div>
             <div style={{display:"flex",gap:8,marginBottom:12}}>
               <button className="btn" onClick={()=>setEncycCat("disease")} style={{flex:1,padding:"8px 12px",fontSize:12,fontWeight:600,background:encycCat==="disease"?"var(--bg3)":"transparent",color:encycCat==="disease"?"var(--g)":"var(--t3)",border:"1px solid var(--bg3)"}}>🦠 Өвчин</button>
               <button className="btn" onClick={()=>setEncycCat("pest")} style={{flex:1,padding:"8px 12px",fontSize:12,fontWeight:600,background:encycCat==="pest"?"var(--bg3)":"transparent",color:encycCat==="pest"?"var(--g)":"var(--t3)",border:"1px solid var(--bg3)"}}>🐛 Хортон шавж</button>
@@ -1852,9 +1746,9 @@ JSON БҮТЭЦ:
 
             <div className="plans">
               {[
-                {id:"free",icon:"🌱",name:"Үнэгүй",color:"var(--g)",feats:["✅ Өдөрт 3 оношлогоо","✅ 10 өвчний лавлах","✅ Тариалалтын хуанли","— AI дэлгэрэнгүй зөвлөмж","— 24/7 AI зөвлөх"],badge:"ЭХЛЭЛ",isCurrent:!user?.tier||user?.tier==="free"},
+                {id:"free",icon:"🌱",name:"Үнэгүй",color:"var(--g)",feats:[`✅ Өдөрт ${freeDailyAiLimit} оношлогоо`,"✅ 10 өвчний лавлах","✅ Тариалалтын хуанли","— AI дэлгэрэнгүй зөвлөмж","— 24/7 AI зөвлөх"],badge:"ЭХЛЭЛ",isCurrent:!user?.tier||user?.tier==="free"},
                 {id:"premium",icon:"⭐",name:"Premium",color:"var(--gold)",feats:["✅ Хязгааргүй оношлогоо","✅ 40 өвчний лавлах","✅ AI дэлгэрэнгүй зөвлөмж","✅ AI зөвлөх нэмэгдэнэ","✅ Дифференциал оношлогоо"],badge:user?.tier==="premium"?"ОДООГИЙН":"⭐ ХАМГИЙН ИХ АВДАГ",isCurrent:user?.tier==="premium",bg:"linear-gradient(135deg,#fbbf24,#f59e0b)",shadow:"0 0 24px rgba(251,191,36,.12)",pop:true},
-                {id:"vip",icon:"💎",name:"VIP",color:"var(--vip)",feats:["✅ Premium-ийн бүх эрх",`✅ ${allD.length}+ өвчний бүрэн лавлах`,"✅ AI нарийвчилсан шинжилгээ","✅ 🚁 АгроКонсол — талбайн удирдлага, ган/чийгийн шинжилгээ","✅ 24/7 мэргэжилтний тусламж"],badge:user?.tier==="vip"?"ОДООГИЙН":"💎 ШИЛДЭГ",isCurrent:user?.tier==="vip",bg:"linear-gradient(135deg,#a78bfa,#7c3aed)",shadow:"0 0 24px rgba(124,58,237,.14)"}
+                {id:"vip",icon:"💎",name:"VIP",color:"var(--vip)",feats:["✅ Premium-ийн бүх эрх",`✅ ${counts.diseases}+ өвчний бүрэн лавлах`,"✅ AI нарийвчилсан шинжилгээ","✅ 🚁 АгроКонсол — талбайн удирдлага, ган/чийгийн шинжилгээ","✅ 24/7 мэргэжилтний тусламж"],badge:user?.tier==="vip"?"ОДООГИЙН":"💎 ШИЛДЭГ",isCurrent:user?.tier==="vip",bg:"linear-gradient(135deg,#a78bfa,#7c3aed)",shadow:"0 0 24px rgba(124,58,237,.14)"}
               ].map(p=>{
                 const price=p.id==="free"?0:priceOf(p.id);
                 const unavailable=p.id!=="free"&&price==null;
