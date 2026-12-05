@@ -1,0 +1,9 @@
+{
+  "name": "verify-plantai",
+  "private": true,
+  "description": "Browser harness for the PlantAI verification skill. Not part of the app runtime.",
+  "type": "module",
+  "dependencies": {
+    "playwright": "1.57.0"
+  }
+}
