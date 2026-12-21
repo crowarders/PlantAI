@@ -2,7 +2,7 @@
    Ажиллуулах: npm test */
 import { test, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
-import handler, { _internals, MAX_TOKENS_CAP } from "../api/chat.js";
+import handler, { _internals, MAX_TOKENS_CAP, OPENAI_PILOT_MODEL } from "../api/chat.js";
 import { signJWT } from "../api/_lib/auth.js";
 
 const SECRET = "test-jwt-secret";
@@ -41,6 +41,9 @@ beforeEach(() => {
   process.env.ANTHROPIC_API_KEY = "test-anthropic-key";
   process.env.JWT_SECRET = SECRET;
   delete process.env.FREE_DAILY_AI_LIMIT;
+  delete process.env.VERCEL_ENV;
+  delete process.env.VERCEL_GIT_COMMIT_REF;
+  delete process.env.OPENAI_API_KEY;
   _internals.reset();
   _internals.lookupTier = async () => "free";
   calls = [];
@@ -50,6 +53,94 @@ beforeEach(() => {
     const b = typeof upstream.body === "string" ? upstream.body : JSON.stringify(upstream.body);
     return new Response(b, { status: upstream.status, headers: { "content-type": "application/json" } });
   };
+});
+
+function setPilot(key = "test-openai-key") {
+  process.env.VERCEL_ENV = "preview";
+  process.env.VERCEL_GIT_COMMIT_REF = "test/rust-live-validation";
+  if (key) process.env.OPENAI_API_KEY = key;
+}
+
+const photo = (data = "AAAA") => ({ type:"image", source:{type:"base64",media_type:"image/jpeg",data} });
+const completed = (text) => ({ status:"completed", output:[
+  { type:"reasoning", summary:[] },
+  { type:"message", role:"assistant", content:[{ type:"output_text", text }] },
+],usage:{input_tokens:500,output_tokens:105,total_tokens:605} });
+
+test("OpenAI Preview translates two images and returns the app's JSON content shape", async () => {
+  setPilot();
+  const text = '{"disease_name":"Буудайн бор зэв","visual_evidence":{"decision":"candidate"}}';
+  upstream.body = completed(text);
+  const res = await call({ headers:await bearer(), body:{ ...goodBody(), max_tokens:9000, tools:[{type:"web_search"}],
+    messages:[{role:"user",content:[photo(),photo("BBBB"),{type:"text",text:"Хоёр зургийг харьцуул."}]}],
+  } });
+  assert.equal(res.statusCode,200);
+  assert.deepEqual(res.body,{content:[{type:"text",text}],provider:"openai",model:OPENAI_PILOT_MODEL,
+    usage:{input_tokens:500,output_tokens:105,total_tokens:605}});
+  assert.equal(calls.length,1);
+  const {url,opts,body}=calls[0];
+  assert.equal(url,"https://api.openai.com/v1/responses");
+  assert.equal(opts.headers.Authorization,"Bearer test-openai-key");
+  assert.equal(opts.headers["x-api-key"],undefined);
+  assert.equal(body.model,OPENAI_PILOT_MODEL);
+  assert.equal(body.max_output_tokens,MAX_TOKENS_CAP);
+  assert.equal(body.store,false);
+  assert.equal(body.tools,undefined);
+  assert.deepEqual(body.text,{format:{type:"json_object"}});
+  assert.deepEqual(body.input[0].content,[
+    {type:"input_image",image_url:"data:image/jpeg;base64,AAAA",detail:"high"},
+    {type:"input_image",image_url:"data:image/jpeg;base64,BBBB",detail:"high"},
+    {type:"input_text",text:"Хоёр зургийг харьцуул."},
+  ]);
+});
+
+test("text-only adviser uses normal text output and preserves role order", async () => {
+  setPilot();
+  upstream.body = completed("Сайн уу!");
+  const messages = [{role:"user",content:"Сайн уу"},{role:"assistant",content:"Тавтай морил"},{role:"user",content:"Юу анхаарах вэ?"}];
+  const res = await call({ headers:await bearer(),body:{...goodBody(),messages} });
+  assert.equal(res.statusCode,200);
+  assert.equal(res.body.content[0].text,"Сайн уу!");
+  assert.deepEqual(calls[0].body.input,messages);
+  assert.equal(calls[0].body.text,undefined);
+});
+
+test("missing OpenAI key does not fall back or affect unrelated deployments", async () => {
+  setPilot("");
+  const headers=await bearer();
+  const r=await call({headers,body:goodBody()});
+  assert.equal(r.statusCode,503);
+  assert.equal(r.body.code,"ai_key_missing");
+  assert.equal(calls.length,0);
+  assert.equal((await call({body:goodBody()})).statusCode,401);
+  process.env.OPENAI_API_KEY="test-openai-key";
+  process.env.VERCEL_GIT_COMMIT_REF="other-preview";
+  assert.equal((await call({headers,body:goodBody()})).statusCode,200);
+  setPilot();
+  process.env.VERCEL_ENV="production";
+  assert.equal((await call({headers,body:goodBody()})).statusCode,200);
+  assert.ok(calls.every(c=>c.url==="https://api.anthropic.com/v1/messages"));
+});
+
+test("OpenAI quota errors, refusals and malformed results are never diagnoses or retried", async () => {
+  setPilot();
+  const headers=await bearer(), body={...goodBody(),messages:[{role:"user",content:[photo()]}]};
+  upstream={status:429,body:{error:{code:"insufficient_quota",message:"provider-only detail"}}};
+  const unavailable=await call({headers,body});
+  assert.equal(unavailable.body.code,"ai_provider_unavailable");
+  assert.ok(!JSON.stringify(unavailable.body).includes("provider-only detail"));
+  assert.equal(calls.length,1);
+  for (const response of [
+    completed("not JSON"),completed("[]"),{...completed("{}"),status:"incomplete"},
+    {status:"completed",output:[{type:"message",role:"assistant",content:[{type:"refusal",refusal:"unavailable"}]}]},
+  ]) {
+    upstream={status:200,body:response};
+    const failed=await call({headers,body});
+    assert.equal(failed.statusCode,503);
+    assert.equal(failed.body.code,"ai_invalid_response");
+    assert.equal(failed.body.content,undefined);
+  }
+  assert.equal(calls.length,5);
 });
 afterEach(() => { globalThis.fetch = realFetch; });
 
