@@ -44,6 +44,29 @@ export async function compressImage(file, maxSide = 1568, quality = 0.85) {
   }
 }
 
+// Unlike the general-purpose compressor, diagnosis never sends an unreadable
+// original file as if it were a JPEG. Leave room for the prompt in the request.
+export async function prepareDiagnosisImage(file) {
+  if (!file?.size || file.size > 25 * 1024 * 1024) {
+    throw new Error("25 МБ-аас бага JPG, PNG эсвэл WebP зураг сонгоно уу.");
+  }
+  let url;
+  try {
+    url = URL.createObjectURL(file);
+    const img = await loadImg(url);
+    if (!img.naturalWidth || !img.naturalHeight) throw new Error("invalid dimensions");
+    for (const [side, quality] of [[1568, 0.85], [1280, 0.68]]) {
+      const data = drawScaled(img, side, quality);
+      if (data.startsWith("data:image/jpeg;base64,") && data.length <= 2_500_000) return data;
+    }
+  } catch {
+    throw new Error("Зургийг нээж чадсангүй. JPG, PNG эсвэл WebP зураг сонгох, эсвэл дахин зураг авна уу.");
+  } finally {
+    if (url) URL.revokeObjectURL(url);
+  }
+  throw new Error("Зураг хэт том байна. Жижиг хэмжээтэй зураг сонгоно уу.");
+}
+
 /* Түүхэнд хадгалах жижиг зураг (localStorage-д багтахаар ~10–20KB) */
 export async function makeThumb(dataUrl, side = 160) {
   try {

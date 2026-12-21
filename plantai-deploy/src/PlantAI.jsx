@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { App as CapApp } from "@capacitor/app";
 import { isNative, api, setToken, openExternal, API_BASE } from "./platform.js";
-import { compressImage, makeThumb } from "./image.js";
+import { compressImage, makeThumb, prepareDiagnosisImage } from "./image.js";
 import { WEED_DB, CONTROL_GUIDE, isGrassWeed, isParasiticWeed } from "./weedData.js";
 import { PEST_DB } from "./pestData.js";
 
@@ -296,6 +296,9 @@ export default function PlantAI(){
   const [tab,setTab]=useState("diagnose");
   const [crop,setCrop]=useState("");
   const [img,setImg]=useState(null);
+  const [imagePending,setImagePending]=useState(false);
+  const [imageError,setImageError]=useState("");
+  const imageSelection=useRef(0);
   const [loading,setLoading]=useState(false);
   const [result,setResult]=useState(null);
   const [hist,setHist]=useState(loadHist);
@@ -661,7 +664,7 @@ export default function PlantAI(){
     setPestLoading(false);
   };
 
-  const resetDiag=()=>{setCrop("");setImg(null);setResult(null);if(fRef.current)fRef.current.value="";};
+  const resetDiag=()=>{imageSelection.current++;setImagePending(false);setImageError("");setCrop("");setImg(null);setResult(null);if(fRef.current)fRef.current.value="";};
 
   /* ═══ TEXT FORMATTER — numbered lists, bullets, paragraphs ═══ */
   const Fmt=({text,color})=>{
@@ -706,7 +709,16 @@ export default function PlantAI(){
 
   const handleImage=async(file)=>{
     if(!file)return;
-    setImg(await compressImage(file));setResult(null);
+    const selection=++imageSelection.current;
+    setImagePending(true);setImageError("");setImg(null);setResult(null);
+    try{
+      const prepared=await prepareDiagnosisImage(file);
+      if(selection===imageSelection.current)setImg(prepared);
+    }catch(error){
+      if(selection===imageSelection.current)setImageError(error.message);
+    }finally{
+      if(selection===imageSelection.current)setImagePending(false);
+    }
   };
 
   /* robust JSON extractor - handles markdown fences, trailing commas, malformed JSON */
@@ -976,7 +988,7 @@ JSON БҮТЭЦ:
               <>
                 {/* Image upload */}
                 <div className="glass" style={{padding:20,marginBottom:12}}>
-                  <input type="file" ref={fRef} accept="image/*" onChange={e=>handleImage(e.target.files?.[0])} style={{display:"none"}}/>
+                  <input type="file" ref={fRef} accept="image/*" onChange={e=>{handleImage(e.target.files?.[0]);e.target.value="";}} style={{display:"none"}}/>
                   {img?(
                     <div>
                       <div style={{position:"relative",marginBottom:12}}>
@@ -993,6 +1005,8 @@ JSON БҮТЭЦ:
                       <PhotoButtons onPick={handleImage} galleryRef={fRef}/>
                     </div>
                   )}
+                  {imagePending&&<p role="status" style={{fontSize:13}}>Зургийг бэлдэж байна…</p>}
+                  {imageError&&<p role="alert" style={{fontSize:13,color:"var(--t)"}}>{imageError}</p>}
                 </div>
 
                 {/* Crop select */}
