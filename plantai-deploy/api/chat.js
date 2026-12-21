@@ -7,6 +7,14 @@ import { readUsers, effectiveTier } from "./_lib/users.js";
    загвар/талбараар, серверт шинээр бүтээсэн хүсэлт явуулна. */
 
 const ANTHROPIC_URL = "https://api.anthropic.com/v1/messages";
+const OPENAI_URL = "https://api.openai.com/v1/responses";
+const OPENAI_PILOT_BRANCH = "test/rust-live-validation";
+export const OPENAI_PILOT_MODEL = "gpt-5-mini-2025-08-07";
+
+function openAIPreview() {
+  return process.env.VERCEL_ENV === "preview" &&
+    process.env.VERCEL_GIT_COMMIT_REF === OPENAI_PILOT_BRANCH;
+}
 
 export const ALLOWED_MODELS = ["claude-sonnet-5"]; // src/PlantAI.jsx-д ашиглаж буй загвар
 export const MAX_TOKENS_CAP = 3000;
@@ -85,6 +93,63 @@ export function buildAnthropicBody(input) {
   return { body };
 }
 
+// Adapt the existing allow-listed app payload. The browser cannot choose the
+// provider's model, enable tools, send arbitrary URLs, or set request storage.
+function buildOpenAIBody(body) {
+  const instructions = Array.isArray(body.system)
+    ? body.system.map(block => block.text).join("\n")
+    : body.system;
+  const hasImage = body.messages.some(m => Array.isArray(m.content) && m.content.some(b => b.type === "image"));
+  const input = body.messages.map(m => {
+    if (typeof m.content === "string") return { role: m.role, content: m.content };
+    if (m.role === "assistant") {
+      if (m.content.some(b => b.type !== "text")) return null;
+      const content = m.content.map(b => b.text).join("\n");
+      return content ? { role: "assistant", content } : null;
+    }
+    return { role: "user", content: m.content.map(b => b.type === "text"
+      ? { type: "input_text", text: b.text }
+      : { type: "input_image", image_url: "data:" + b.source.media_type + ";base64," + b.source.data, detail: "high" }) };
+  });
+  if (input.includes(null)) return null;
+  return {
+    model: OPENAI_PILOT_MODEL,
+    max_output_tokens: body.max_tokens,
+    reasoning: { effort: "low" },
+    store: false,
+    instructions: hasImage ? (instructions ? instructions + "\n" : "") + "Return exactly one JSON object." : instructions,
+    input,
+    ...(hasImage ? { text: { format: { type: "json_object" } } } : {}),
+  };
+}
+
+const pilotError = (res, code = "ai_provider_unavailable") => res.status(503).json({
+  code,
+  error: code === "ai_key_missing"
+    ? "Туршилтын орчинд OpenAI API түлхүүр тохируулаагүй байна."
+    : "OpenAI түр хариу өгөхгүй байна. Дараа дахин оролдоно уу.",
+});
+
+function readOpenAIResult(data, wantsJSON) {
+  if (data?.status !== "completed" || !Array.isArray(data.output)) return null;
+  const blocks = data.output.flatMap(item =>
+    item?.type === "message" && item.role === "assistant" && Array.isArray(item.content) ? item.content : []);
+  if (blocks.some(b => b?.type === "refusal")) return null;
+  const text = blocks.filter(b => b?.type === "output_text" && typeof b.text === "string").map(b => b.text).join("").trim();
+  if (!text) return null;
+  if (wantsJSON) {
+    try {
+      const parsed = JSON.parse(text);
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+    } catch { return null; }
+  }
+  const usage = {};
+  for (const key of ["input_tokens", "output_tokens", "total_tokens"]) {
+    if (Number.isSafeInteger(data.usage?.[key]) && data.usage[key] >= 0) usage[key] = data.usage[key];
+  }
+  return { content: [{ type: "text", text }], provider: "openai", model: OPENAI_PILOT_MODEL, usage };
+}
+
 /* ─── Үнэгүй багцын өдрийн хязгаар ───
    Санах ойд (serverless instance тус бүрт) тоолно: users.json-д хүсэлт бүрт
    бичих, Blob-ын үйлдлийн квот зарцуулахаас зайлсхийсэн. Cold start болон
@@ -140,13 +205,15 @@ export default async function handler(req, res) {
   if (req.method === "OPTIONS") return res.status(200).end();
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
 
-  const apiKey = process.env.ANTHROPIC_API_KEY;
-  if (!apiKey) return res.status(500).json({ error: "API key тохируулаагүй байна" });
+  const useOpenAI = openAIPreview();
+  const apiKey = useOpenAI ? process.env.OPENAI_API_KEY : process.env.ANTHROPIC_API_KEY;
   const secret = process.env.JWT_SECRET;
   if (!secret) return res.status(500).json({ error: "Сервер тохиргоо дутуу (JWT_SECRET)" });
 
   const email = await getSessionEmail(req, secret);
   if (!email) return res.status(401).json({ error: "Нэвтрээгүй байна. Дахин нэвтэрнэ үү.", code: "auth_required" });
+  if (!apiKey?.trim()) return useOpenAI ? pilotError(res, "ai_key_missing")
+    : res.status(500).json({ error: "API key тохируулаагүй байна" });
 
   let input = req.body;
   if (typeof input === "string") {
@@ -154,6 +221,8 @@ export default async function handler(req, res) {
   }
   const { body, error } = buildAnthropicBody(input);
   if (error) return res.status(400).json({ error, code: "bad_request" });
+  const pilotBody = useOpenAI ? buildOpenAIBody(body) : null;
+  if (useOpenAI && !pilotBody) return res.status(400).json({ error: "messages буруу байна", code: "bad_request" });
 
   const quota = await takeQuota(email);
   if (!quota.ok) {
@@ -166,6 +235,27 @@ export default async function handler(req, res) {
   }
 
   let response;
+  if (useOpenAI) {
+    try {
+      response = await fetch(OPENAI_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + apiKey },
+        body: JSON.stringify(pilotBody),
+        signal: AbortSignal.timeout(55000),
+      });
+      if (!response.ok) {
+        refundQuota(email);
+        return pilotError(res);
+      }
+      const result = readOpenAIResult(await response.json(), !!pilotBody.text);
+      // A completed but unusable response can still be billed; no hidden retry.
+      return result ? res.status(200).json(result) : pilotError(res, "ai_invalid_response");
+    } catch {
+      if (!response) refundQuota(email);
+      return pilotError(res);
+    }
+  }
+
   try {
     response = await fetch(ANTHROPIC_URL, {
       method: "POST",
