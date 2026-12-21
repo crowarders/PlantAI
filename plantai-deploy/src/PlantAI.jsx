@@ -403,16 +403,17 @@ export default function PlantAI(){
     setToken(null);setUser(null);setResult(null);setHist([]);setModal(null);
   };
 
-  /* /api/chat-ийн 401 (нэвтрэлт дууссан) эсвэл 429 (өдрийн хязгаар) — дахин
-     оролдох утгагүй. Хэрэглэгчид харуулах мессежийг буцаана, бусад үед null. */
+  /* Нэвтрэлт, өдрийн хязгаар, AI үлдэгдлийн алдааг дахин оролдохгүй.
+     Хэрэглэгчид харуулах мессежийг буцаана, бусад үед null. */
   const aiBlocked=async(resp)=>{
     if(resp.status===401){
       setToken(null);setUser(null);setModal("login");
       return "Нэвтрэлтийн хугацаа дууссан байна. Дахин нэвтэрнэ үү.";
     }
-    if(resp.status===429){
+    if(resp.status===429||resp.status===503){
       const j=await resp.clone().json().catch(()=>null);
-      if(j?.code==="daily_limit")return j.error||"Өнөөдрийн AI хүсэлтийн хязгаар дууслаа. Маргааш дахин оролдоно уу.";
+      if(resp.status===429&&j?.code==="daily_limit")return j.error||"Өнөөдрийн AI хүсэлтийн хязгаар дууслаа. Маргааш дахин оролдоно уу.";
+      if(resp.status===503&&j?.code==="ai_credits_unavailable")return j.error||"AI үйлчилгээ түр боломжгүй байна. Дараа дахин оролдоно уу.";
     }
     return null;
   };
