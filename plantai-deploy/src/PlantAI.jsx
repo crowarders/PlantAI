@@ -930,9 +930,6 @@ JSON БҮТЭЦ:
       setResult({
         disease_name:"Оношлогоо тодорхойлогдсонгүй",
         description:fallback||"Зургийг таниж чадсангүй. Илүү ойроос зургийг дахин авна уу.",
-        severity:"medium",
-        treatment:"Мэргэжилтэн зөвлөгөө авахыг зөвлөж байна. Гэмтсэн навч, ишийг цэвэрлэж устгана уу.",
-        prevention:"Ургамлыг тогтмол шалгаж, шинж тэмдэг эрт илрүүлэх. Ургамлын үлдэгдлийг цэвэрлэх.",
         source:"fallback",
       });
     }
@@ -1013,10 +1010,10 @@ JSON БҮТЭЦ:
           <div className="float hero-big" style={{fontSize:52,lineHeight:1}}>🌱</div>
           <h1 className="gradtxt hero-big" style={{fontFamily:"'Playfair Display',serif",fontSize:38,fontWeight:700,marginTop:4}}>PlantAI</h1>
           <p className="hero-tag" style={{color:"var(--t)",fontSize:16,fontWeight:600,marginTop:8,maxWidth:520,marginInline:"auto"}}>Ургамлын өвчний зургийг оруулж өвчнийг нь оношил, хэрхэн эмчлэх талаар мэдэж аваарай</p>
-          <p className="hero-big" style={{color:"var(--t2)",fontSize:13,marginTop:6}}>Монголын тариаланчдын AI туслах • Хиймэл оюунаар 10 секундэд</p>
+          <p className="hero-big" style={{color:"var(--t2)",fontSize:13,marginTop:6}}>Монголын тариаланчдын AI туслах • Зурагт үндэслэсэн урьдчилсан дүгнэлт</p>
           <div className="hero-big" style={{display:"flex",flexWrap:"wrap",gap:8,justifyContent:"center",marginTop:14}}>
             <span className="chip">✅ {allD.length}+ өвчин оношилдог</span>
-            <span className="chip">⚡ 10 секундэд хариу</span>
+            <span className="chip">📷 Зургаар шинжилнэ</span>
             <span className="chip">🌐 Бүрэн Монголоор</span>
             <span className="chip">🌾 16 таримал</span>
           </div>
@@ -1201,7 +1198,6 @@ JSON БҮТЭЦ:
                 {n:String(stats.farmers),l:"Идэвхтэй тариаланч"},
                 {n:allD.length+"+",l:"Оношилдог өвчин"},
                 {n:String(stats.diagnoses),l:"Хийсэн оношлогоо"},
-                {n:"94%",l:"Оношийн нарийвчлал"},
               ].map((s,i)=>(
                 <div key={i} className="statc">
                   <div className="gradtxt" style={{fontSize:24,fontWeight:800}}>{s.n}</div>
@@ -1218,7 +1214,7 @@ JSON БҮТЭЦ:
             <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(160px,1fr))",gap:12,marginBottom:34}}>
               {[
                 {n:1,i:"📷",t:"Зургаа оруул",d:"Өвчилсөн навч, иш, жимсийг гар утсаараа зурагдаад оруулна."},
-                {n:2,i:"🤖",t:"AI шинжилнэ",d:"Хиймэл оюун 10 секундэд өвчнийг оношилж, хүндийн зэргийг тодорхойлно."},
+                {n:2,i:"🤖",t:"AI шинжилнэ",d:"Хиймэл оюун зураг дээрх шинжийг шалгана. Зураг хангалтгүй бол нэмэлт зураг хүснэ."},
                 {n:3,i:"💊",t:"Шийдлээ ав",d:"Эмчлэх арга, ямар бэлдмэл, ямар тунгаар хэрэглэхийг Монголоор хэлж өгнө."},
               ].map(s=>(
                 <div key={s.n} className="step">
