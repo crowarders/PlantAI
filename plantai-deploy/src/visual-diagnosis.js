@@ -6,10 +6,11 @@ export const VISUAL_EVIDENCE_RULES = `
 - Буудайн гуалах нь ихэвчлэн цагаан, гурил мэт өнгөрөөр харагдана. Цагаан өнгөр, хуурай шар толбо эсвэл гялбааг зэвийн өргөгдсөн өнгөт төвгөр гэж бүү үз. rust_sign нь зурагт харагдсан шинжээр pigmented_pustules (өнгө бүхий тод төвгөр), white_powder (цагаан нунтаглаг өнгөр), эсвэл unclear байна. Зэвийн тод төвгөр байхгүй бол rust_candidate=uncertain эсвэл none; цагаан өнгөрөөс дангаар нь зэв бүү сэжиглэ.
 - Зураг бүрийг тусад нь ажигла. Хэрэв хоёр зураг хоорондоо зөрчилтэй бол wheat_rust_pattern="unclear". Тархалтын хэв маяг харагдаагүй бол layout_visible=false. Бодитоор харагдаагүй эгнээ, өнгө, хэмжээг бүү зохио.
 - Буудайн бор эсвэл шар зэв гэж үзсэн бол rust_candidate-д leaf_rust эсвэл stripe_rust гэж тэмдэглэ. Зэв сэжигтэй боловч төрлийг ялгахгүй бол uncertain. Өөр онош бол none. Зурагнаас харсан шинжийг observation-д товч бич.
-- Алимны цахлайд навчны олив ногооноос хар хүрэн болж бараантах толбо, эсвэл жимсний хуурай барзгар, заримдаа хагарсан толбо нийцнэ. Алимны хүрэн илжрэлд хүрэн ялзарсан талбай дээрх цайвар товруу, заримдаа цагирагласан байрлал илүү нийцнэ. Зөвхөн бор өнгөөр нь ялгахгүй. apple_surface: scab_like, rot_with_cream_tufts, unclear, эсвэл not_applicable. Ялгах шинж байхгүй бол нэмэлт зураг хүс.
+- Алимны цахлайд навчны олив ногооноос хар хүрэн болж бараантах толбо, эсвэл жимсний хуурай барзгар, заримдаа хагарсан толбо нийцнэ. Алимны хүрэн илжрэлд хүрэн ялзарсан талбай дээрх цайвар товруу, заримдаа цагирагласан байрлал илүү нийцнэ. Зөвхөн бор өнгөөр нь ялгахгүй. Хүрэн илжрэл сэжиглэвэл ижил жимсний өөр өнцгийн нэмэлт зураг хүс. Ялгах шинж хоёр өөр өнцөгт харагдсан үед л apple_rot_two_views=true. apple_surface: scab_like, rot_with_cream_tufts, unclear, эсвэл not_applicable. Ялгах шинж байхгүй бол нэмэлт зураг хүс.
+- Усан үзмийн навчны цагаан өнгөр дангаараа гуалах, хуурамч гуалалтыг ялгахгүй. Хуурамч гуалахад навчны дээд талын тосорхог шар толбо ба яг тэр хэсгийн ар талын хөвсгөр цагаан өнгөр нийцнэ. Гуалахад жигд бус нунтаглаг саарал-цагаан өнгөр нийцнэ. Нэг талын зурагт таахгүй, нэг навчны дээд ба ар талыг тусад нь хүс. Зураг үнэхээр ижил навчны хоёр тал бол grape_both_sides=true. grape_pattern нь grape_downy_matching_sides, grape_powdery_pattern, эсвэл unclear байна.
 - Дараах visual_evidence объектыг JSON-д заавал оруул. "decision" нь candidate эсвэл needs_photo; "wheat_rust_pattern" нь scattered, parallel_stripes, unclear эсвэл not_applicable; "layout_visible" нь JSON boolean; "rust_candidate" нь leaf_rust, stripe_rust, uncertain эсвэл none байна. Нэг л утга сонго.`;
 
-export const VISUAL_EVIDENCE_SCHEMA = '{"decision":"candidate","wheat_rust_pattern":"not_applicable","layout_visible":false,"rust_candidate":"none","rust_sign":"unclear","apple_surface":"not_applicable","observation":""}';
+export const VISUAL_EVIDENCE_SCHEMA = '{"decision":"candidate","wheat_rust_pattern":"not_applicable","layout_visible":false,"rust_candidate":"none","rust_sign":"unclear","apple_surface":"not_applicable","apple_rot_two_views":false,"grape_both_sides":false,"grape_pattern":"unclear","observation":""}';
 
 function namedWheatRust(prediction) {
   const name = [prediction.disease_name, prediction.pathogen].filter(x => typeof x === "string").join(" ").toLowerCase();
@@ -19,7 +20,7 @@ function namedWheatRust(prediction) {
   return leaf ? "leaf_rust" : stripe ? "stripe_rust" : null;
 }
 
-export function screenDiagnosis(prediction, crop) {
+export function screenDiagnosis(prediction, crop, { distinctPhotos = 1 } = {}) {
   const evidence = prediction?.visual_evidence;
   const named = namedWheatRust(prediction ?? {});
   const declared = evidence?.rust_candidate;
@@ -28,6 +29,15 @@ export function screenDiagnosis(prediction, crop) {
   const unspecifiedWheatRust = crop === "wheat" && /зэв|rust/.test(text) && !/ишний\s+зэв|stem rust/.test(text);
   const rust = rustCrop && (named || unspecifiedWheatRust || ["leaf_rust", "stripe_rust", "uncertain"].includes(declared));
   const hasRustSign = evidence?.rust_sign === "pigmented_pustules";
+  if (crop === "grape" && /гуал|mildew|plasmopara|erysiphe|uncinula/.test(text+" "+String(prediction?.pathogen??"").toLowerCase())) {
+    const downy=/хуурмаг|хуурамч|downy|plasmopara/.test(text+" "+String(prediction?.pathogen??"").toLowerCase());
+    const pattern=downy?"grape_downy_matching_sides":"grape_powdery_pattern";
+    if (distinctPhotos<2 || evidence?.decision!=="candidate" || evidence.grape_both_sides!==true ||
+        evidence.grape_pattern!==pattern || typeof evidence.observation!=="string" || !evidence.observation.trim()) {
+      return {status:"needs_photo",rust:false,followUp:"grape_leaf_sides"};
+    }
+    return {status:"syndrome",candidate:downy?"grape_downy":"grape_powdery",observation:evidence.observation.trim()};
+  }
   if (evidence?.decision === "needs_photo") return { status: "needs_photo", rust: Boolean(rust && hasRustSign) };
   // Several fungi cause visually similar powdery mildew on cucumber.
   // A photos-only scan identifies the syndrome, not the fungal species.
@@ -41,6 +51,7 @@ export function screenDiagnosis(prediction, crop) {
     const rot = /хүрэн\s+илжрэл|brown rot|monilinia/.test(appleTerms);
     if (scab || rot) {
       const mark = scab&&!rot?"scab_like":rot&&!scab?"rot_with_cream_tufts":null;
+      if (rot && (distinctPhotos<2 || evidence?.apple_rot_two_views!==true)) return {status:"needs_photo",rust:false};
       if (!mark || evidence?.decision!=="candidate" || evidence.apple_surface!==mark ||
           typeof evidence.observation!=="string" || !evidence.observation.trim()) {
         return {status:"needs_photo",rust:false};

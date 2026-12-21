@@ -882,11 +882,12 @@ JSON БҮТЭЦ:
 
     setProgress("");
 
-    const visual=screenDiagnosis(parsed,crop);
+    const visual=screenDiagnosis(parsed,crop,{distinctPhotos:extraForRequest&&extraForRequest!==img?2:1});
     if(visual.status==="needs_photo"){
       setResult({
         disease_name:visual.rust?"Зэв сэжигтэй, төрөл тодорхойгүй":"Зураг хангалтгүй, онош тодорхойгүй",
         needsPhoto:true,
+        followUp:visual.followUp,
         description:"",
         source:"needs_photo",
       });
@@ -922,6 +923,16 @@ JSON БҮТЭЦ:
       }
       if(visual.status==="syndrome"&&["apple_scab","apple_brown_rot"].includes(visual.candidate)){
         res.disease_name=visual.candidate==="apple_scab"?"Алимны цахлай":"Алимны хүрэн илжрэл";
+        res.pathogen="";
+        res.confidence=0;
+        res.description=visual.observation;
+        res.treatment="";
+        res.prevention="";
+        res.details="";
+        res.provisional=true;
+      }
+      if(visual.status==="syndrome"&&["grape_downy","grape_powdery"].includes(visual.candidate)){
+        res.disease_name=visual.candidate==="grape_downy"?"Усан үзмийн хуурамч гуалах":"Усан үзмийн гуалах";
         res.pathogen="";
         res.confidence=0;
         res.description=visual.observation;
@@ -1132,7 +1143,7 @@ JSON БҮТЭЦ:
                   {result.provisional&&<p style={{fontSize:13,marginBottom:10}}>Зурагт үндэслэсэн урьдчилсан онош. Арга хэмжээ авахаас өмнө агрономичоор баталгаажуулна уу.</p>}
                   {result.needsPhoto&&(
                     <div role="status">
-                      <p style={{fontSize:14,lineHeight:1.6,marginBottom:10}}>Өдрийн гэрэлд нэг зургийг өвчилсөн хэсэг бүтнээрээ харагдахаар, нөгөөг шинж тэмдэг тод харагдахаар ойроос аваарай.</p>
+                      <p style={{fontSize:14,lineHeight:1.6,marginBottom:10}}>{result.followUp==="grape_leaf_sides" ? "Ижил навчны дээд ба ар талыг өдрийн гэрэлд тус тусад нь ойроос аваарай." : "Өдрийн гэрэлд нэг зургийг өвчилсөн хэсэг бүтнээрээ харагдахаар, нөгөөг шинж тэмдэг тод харагдахаар ойроос аваарай."}</p>
                       <button className="btn btn-o" onClick={()=>setResult(null)}>Зургаа нэмэх эсвэл солих</button>
                     </div>
                   )}
