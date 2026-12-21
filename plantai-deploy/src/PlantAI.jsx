@@ -4,7 +4,7 @@ import { isNative, api, setToken, openExternal, API_BASE } from "./platform.js";
 import { compressImage, makeThumb, prepareDiagnosisImage } from "./image.js";
 import { WEED_DB, CONTROL_GUIDE, isGrassWeed, isParasiticWeed } from "./weedData.js";
 import { PEST_DB } from "./pestData.js";
-import { screenDiagnosis, VISUAL_EVIDENCE_RULES, VISUAL_EVIDENCE_SCHEMA } from "./visual-diagnosis.js";
+import { screenDiagnosis, normalizeDiagnosticType, VISUAL_EVIDENCE_RULES, VISUAL_EVIDENCE_SCHEMA } from "./visual-diagnosis.js";
 
 const DB = {
   wheat:{name:"Буудай",icon:"🌾",diseases:[
@@ -43,7 +43,7 @@ const DB = {
   ]},
   cabbage:{name:"Байцаа",icon:"🥬",diseases:[
     {name:"Хар хөл",pathogen:"Olpidium brassicae",type:"fungal",symptoms:"Үрслэгийн иш нарийсан харлаж тахийна. Ургамал үхнэ.",treatment:"Хөрс сэлгэх, шигүү тарихгүй, усалгааг зохицуулах",severity:"high"},
-    {name:"Гүвдрүү",pathogen:"Plasmodiophora brassicae",type:"fungal",symptoms:"Навч цайвар ногоон шар. Үндэс дээр ур гүвдрүү.",treatment:"Шохойлох (pH 7.2+), 7 жилийн сэлгэх тариалалт",severity:"critical"},
+    {name:"Гүвдрүү",pathogen:"Plasmodiophora brassicae",type:"protist",symptoms:"Навч цайвар ногоон шар. Үндэс дээр ур гүвдрүү.",treatment:"Шохойлох (pH 7.2+), 7 жилийн сэлгэх тариалалт",severity:"critical"},
     {name:"Саарал илжрэл",pathogen:"Botrytis cinerea",type:"fungal",symptoms:"Хадгалалтын үед навч нялцайн ялзарч саарал хөгцөөр хучигдана.",treatment:"2-3 хамгаалалтын навчтай хадгалах, агуулахыг гэрэлтүүлэх",severity:"medium"},
     {name:"Судлын бактериоз",pathogen:"Xanthomonas campestris",type:"bacterial",symptoms:"Навчны захаас шарлаж хатна. Судлууд харласан.",treatment:"Эрүүл үрийн материал, дулаан усаар үрийг боловсруулах",severity:"high"},
     {name:"Салслаг бактериоз",pathogen:"Erwinia carotovora",type:"bacterial",symptoms:"Навчинд бор усархаг толбууд. Толгой дотроосоо илжирнэ.",treatment:"Хортонтой тэмцэх, механик гэмтлээс хамгаалах",severity:"high"},
@@ -106,7 +106,7 @@ const DB = {
   rapeseed:{name:"Рапс",icon:"🌻",diseases:[
     {name:"Хар хөлт өвчин",pathogen:"Leptosphaeria maculans",type:"fungal",symptoms:"Навчинд саарал бөөрөнхий толбо, дотор нь хар пикниди. Ишний суурьт бараан хомхойлт үүсэж ургамал хялрана. Ишний хөндлөн огтлолд хар эдийн гэмтэл. Хүнд үед ургамал унаж ургац алдагдана.",treatment:"Фунгицид: Azoxystrobin, Pyraclostrobin. Үрийн боловсруулалт: Thiram, Carbendazim. Propiconazole 25 EC (0.05%) навчны шүршлэг. Эхний шинж тэмдэг дээр фунгицид хэрэглэх.",severity:"high"},
     {name:"Склеротиниа ишний ялзрал",pathogen:"Sclerotinia sclerotiorum",type:"fungal",symptoms:"Ишинд усархаг толбо үүсч цайвар цагаан болж хатна. Цагаан хөвөнлөг мицели ишийг бүрнэ. Ишний дотор ба гадна талд хар склеротий бий болно. Ургамал гэнэт хялраж үхнэ. Цэцэглэлтийн үеэр халдвар тохиолдно.",treatment:"Фунгицид: Boscalid (Endura) цэцэглэлтийн 20-50% үед. Fluazinam, Iprodione фунгицидүүд. Vertisan (Penthiopyrad) 16-20 fl oz/A. Халдварлагдсан ургамлыг устгах.",severity:"high"},
-    {name:"Булчирхайт үндэсний өвчин",pathogen:"Plasmodiophora brassicae",type:"fungal",symptoms:"Үндэс хавагнаж булчирхай хэлбэрийн хавдар үүснэ. Ургамал шарлаж хялрана, ус шимж чадахгүй. Хөрсөнд 20 жил амьдрах спорууд.",treatment:"Шохойлох: хөрсний pH 7.0+ болгох. Кальцийн цианамид. Үрийн боловсруулалт: Azoxystrobin, Fludioxonil. Био хяналт: Didymella macrostoma.",severity:"high"},
+    {name:"Булчирхайт үндэсний өвчин",pathogen:"Plasmodiophora brassicae",type:"protist",symptoms:"Үндэс хавагнаж булчирхай хэлбэрийн хавдар үүснэ. Ургамал шарлаж хялрана, ус шимж чадахгүй. Хөрсөнд 20 жил амьдрах спорууд.",treatment:"Шохойлох: хөрсний pH 7.0+ болгох. Кальцийн цианамид. Үрийн боловсруулалт: Azoxystrobin, Fludioxonil. Био хяналт: Didymella macrostoma.",severity:"high"},
     {name:"Альтернари хар толбот өвчин",pathogen:"Alternaria brassicae",type:"fungal",symptoms:"Навчинд бараан саарал бөөрөнхий толбо, дотор нь давхар цагираг. Ишинд ба үр тарианд хар толбо. Буурцагууд хатаж хагарна. Боловсорсон үед хамгийн их халдварлагдана.",treatment:"Mancozeb (Dithane M-45) 0.2% шүршлэг. Trifloxystrobin + Tebuconazole (Nativo). Difenoconazole (Score 25 EC). Iprodione + Carbendazim хослол.",severity:"medium"},
     {name:"Хуурамч хөгц",pathogen:"Hyaloperonospora parasitica",type:"fungal",symptoms:"Навчны доод талд цагаан хөвөнлөг өсөлт. Дээд талд шар толбо. Навч хатаж унана. Чийглэг дулаан нөхцөлд хурдан тархана.",treatment:"Үрийн боловсруулалт: Metalaxyl (Apron 35 SD) 6г/кг үр. Ridomil MZ (0.2%) 45-50 хоногтой үед. Mancozeb (0.2%) 60-65 хоногтой үед. Fosetyl-Al фунгицид.",severity:"medium"},
     {name:"Цагаан зэв",pathogen:"Albugo candida",type:"fungal",symptoms:"Навчны доод талд цагаан цэврүү хэлбэрийн толбо. Дээд талд шар-ногоон толбо. Цэцэглэлтийн эрхтэнд гажуудал (staghead). Ишинд хавагнал.",treatment:"Ridomil MZ (Metalaxyl + Mancozeb) 0.2%. Carbendazim 50% WP + Mancozeb M-45 үрийн боловсруулалт. Propiconazole 25 EC (0.05-0.1%). Зэс агуулсан фунгицид.",severity:"medium"},
@@ -370,7 +370,7 @@ export default function PlantAI(){
   const isPrem=user?.tier==="premium"||user?.tier==="vip";
   const isVip=user?.tier==="vip";
   const sevMap={low:{bg:"#052e16",c:"#4ade80",l:"Бага"},medium:{bg:"#422006",c:"#fbbf24",l:"Дунд"},high:{bg:"#431407",c:"#f97316",l:"Өндөр"},critical:{bg:"#450a0a",c:"#ef4444",l:"Маш өндөр"}};
-  const typeL={fungal:"🍄 Мөөгөнцөр",bacterial:"🦠 Бактер",viral:"🧬 Вирус",abiotic:"🌡 Халдваргүй",complex:"⚠ Холимог"};
+  const typeL={fungal:"🍄 Мөөгөнцөр",bacterial:"🦠 Бактер",viral:"🧬 Вирус",protist:"Протист",abiotic:"🌡 Халдваргүй",complex:"⚠ Холимог"};
   const allD=Object.entries(DB).flatMap(([k,c])=>c.diseases.map(d=>({...d,crop:c.name,icon:c.icon,cropKey:k})));
 
   const login=async()=>{
@@ -834,7 +834,7 @@ ${crop?"Хэрэглэгч сонгосон таримал: "+DB[crop]?.name:"Т
 - description = Зургаас харагдаж буй шинж тэмдгүүд дугаарлан.
 
 JSON БҮТЭЦ:
-{"disease_name":"өвчний Монгол нэр","pathogen":"латин нэр","type":"fungal эсвэл bacterial эсвэл viral эсвэл abiotic эсвэл complex","severity":"low эсвэл medium эсвэл high эсвэл critical","confidence":75,"description":"1) Эхний шинж тэмдэг. 2) Хоёр дахь шинж тэмдэг. 3) Гурав дахь.","treatment":"1) Химийн арга: бэлдмэлийн нэр, тун. 2) Биологийн арга. 3) Механик арга.","prevention":"1) Сэлгэх тариалалт. 2) Тэсвэртэй сорт. 3) Үрийн ариутгал. 4) Хөрс боловсруулах.","details":"1) Дифференциал оношлогоо. 2) Нэмэлт мэдээлэл.","visual_evidence":${VISUAL_EVIDENCE_SCHEMA}}`;
+{"disease_name":"өвчний Монгол нэр","pathogen":"латин нэр","type":"fungal эсвэл bacterial эсвэл viral эсвэл protist эсвэл abiotic эсвэл complex","severity":"low эсвэл medium эсвэл high эсвэл critical","confidence":75,"description":"1) Эхний шинж тэмдэг. 2) Хоёр дахь шинж тэмдэг. 3) Гурав дахь.","treatment":"1) Химийн арга: бэлдмэлийн нэр, тун. 2) Биологийн арга. 3) Механик арга.","prevention":"1) Сэлгэх тариалалт. 2) Тэсвэртэй сорт. 3) Үрийн ариутгал. 4) Хөрс боловсруулах.","details":"1) Дифференциал оношлогоо. 2) Нэмэлт мэдээлэл.","visual_evidence":${VISUAL_EVIDENCE_SCHEMA}}`;
 
     const imgData=img.split(",")[1];
     const mt=img.startsWith("data:image/png")?"image/png":img.startsWith("data:image/webp")?"image/webp":"image/jpeg";
@@ -896,13 +896,13 @@ JSON БҮТЭЦ:
     }
     if(parsed&&parsed.disease_name){
       const validSev=["low","medium","high","critical"];
-      const validType=["fungal","bacterial","viral","abiotic","complex"];
+      const validType=["fungal","bacterial","viral","protist","abiotic","complex"];
       // Get DB fallback for treatment/prevention if AI missed them
       const dbMatch=findDBMatch(crop,parsed.disease_name);
       const res={
         disease_name:String(parsed.disease_name||"Тодорхойгүй"),
         pathogen:String(parsed.pathogen||dbMatch?.pathogen||""),
-        type:validType.includes(parsed.type)?parsed.type:(dbMatch?.type||"complex"),
+        type:normalizeDiagnosticType(validType.includes(parsed.type)?parsed.type:(dbMatch?.type||"complex"),parsed.pathogen||dbMatch?.pathogen),
         severity:validSev.includes(parsed.severity)?parsed.severity:(dbMatch?.severity||"medium"),
         confidence:Math.max(0,Math.min(100,Number(parsed.confidence)||70)),
         description:String(parsed.description||"Зургаас шинж тэмдэг илэрсэн."),
@@ -933,6 +933,16 @@ JSON БҮТЭЦ:
       }
       if(visual.status==="syndrome"&&["grape_downy","grape_powdery"].includes(visual.candidate)){
         res.disease_name=visual.candidate==="grape_downy"?"Усан үзмийн хуурамч гуалах":"Усан үзмийн гуалах";
+        res.pathogen="";
+        res.confidence=0;
+        res.description=visual.observation;
+        res.treatment="";
+        res.prevention="";
+        res.details="";
+        res.provisional=true;
+      }
+      if(visual.status==="syndrome"&&["onion_smut","onion_neck_rot"].includes(visual.candidate)){
+        res.disease_name=visual.candidate==="onion_smut"?"Сонгины харуу":"Сонгины хүзүүвчийн илжрэл";
         res.pathogen="";
         res.confidence=0;
         res.description=visual.observation;
@@ -1143,7 +1153,7 @@ JSON БҮТЭЦ:
                   {result.provisional&&<p style={{fontSize:13,marginBottom:10}}>Зурагт үндэслэсэн урьдчилсан онош. Арга хэмжээ авахаас өмнө агрономичоор баталгаажуулна уу.</p>}
                   {result.needsPhoto&&(
                     <div role="status">
-                      <p style={{fontSize:14,lineHeight:1.6,marginBottom:10}}>{result.followUp==="grape_leaf_sides" ? "Ижил навчны дээд ба ар талыг өдрийн гэрэлд тус тусад нь ойроос аваарай." : "Өдрийн гэрэлд нэг зургийг өвчилсөн хэсэг бүтнээрээ харагдахаар, нөгөөг шинж тэмдэг тод харагдахаар ойроос аваарай."}</p>
+                      <p style={{fontSize:14,lineHeight:1.6,marginBottom:10}}>{result.followUp==="grape_leaf_sides" ? "Ижил навчны дээд ба ар талыг өдрийн гэрэлд тус тусад нь ойроос аваарай." : result.followUp==="onion_neck_and_leaf" ? "Сонгиныг бүтнээр нь, дараа нь хүзүү эсвэл навч дээрх гэмтлийг тод харагдахаар ойроос аваарай." : "Өдрийн гэрэлд нэг зургийг өвчилсөн хэсэг бүтнээрээ харагдахаар, нөгөөг шинж тэмдэг тод харагдахаар ойроос аваарай."}</p>
                       <button className="btn btn-o" onClick={()=>setResult(null)}>Зургаа нэмэх эсвэл солих</button>
                     </div>
                   )}
