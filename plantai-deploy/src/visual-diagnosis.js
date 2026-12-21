@@ -9,9 +9,10 @@ export const VISUAL_EVIDENCE_RULES = `
 - Алимны цахлайд навчны олив ногооноос хар хүрэн болж бараантах толбо, эсвэл жимсний хуурай барзгар, заримдаа хагарсан толбо нийцнэ. Алимны хүрэн илжрэлд хүрэн ялзарсан талбай дээрх цайвар товруу, заримдаа цагирагласан байрлал илүү нийцнэ. Зөвхөн бор өнгөөр нь ялгахгүй. Хүрэн илжрэл сэжиглэвэл ижил жимсний өөр өнцгийн нэмэлт зураг хүс. Ялгах шинж хоёр өөр өнцөгт харагдсан үед л apple_rot_two_views=true. apple_surface: scab_like, rot_with_cream_tufts, unclear, эсвэл not_applicable. Ялгах шинж байхгүй бол нэмэлт зураг хүс.
 - Усан үзмийн навчны цагаан өнгөр дангаараа гуалах, хуурамч гуалалтыг ялгахгүй. Хуурамч гуалахад навчны дээд талын тосорхог шар толбо ба яг тэр хэсгийн ар талын хөвсгөр цагаан өнгөр нийцнэ. Гуалахад жигд бус нунтаглаг саарал-цагаан өнгөр нийцнэ. Нэг талын зурагт таахгүй, нэг навчны дээд ба ар талыг тусад нь хүс. Зураг үнэхээр ижил навчны хоёр тал бол grape_both_sides=true. grape_pattern нь grape_downy_matching_sides, grape_powdery_pattern, эсвэл unclear байна.
 - Сонгины харуу ба хүзүүвчийн илжрэлийг хар өнгөөр нь бүү ялга. Харуу: навч эсвэл махлаг хайрсан дээр нарийн, урт, хөө мэт хар судал тод харагдвал onion_pattern="smut_streaks". Харуу гэж нэрлэхийн тулд ижил сонгины бүтэн зураг болон тэр судлыг тод харуулсан ойрын зураг тусдаа байх хэрэгтэй. Үүнийг үнэхээр харж байвал onion_smut_two_views=true. Хүзүүвчийн илжрэл: ялзрал хүзүүнээс эхэлж хайрсны завсар тархсан нь тод бөгөөд саарал хөгц эсвэл бөөгнөрсөн хар мөхлөг харагдвал onion_pattern="neck_centered_rot". Зөвхөн харласан хүзүү, дан хар мөхлөг, эсвэл зургийн өнцгөөс болж гэмтэл хаанаас эхэлснийг ялгахгүй бол onion_pattern="unclear", decision="needs_photo". Сонгинод хамаарахгүй бол onion_pattern="not_applicable". Зурагт харагдаагүй шинж болон үүсгэгчийн зүйлийг баталж бичихгүй.
+- Төмсний борлосон, унжсан, хатсан навч дангаараа фитофтор эсвэл цагирган илжрэлийг ялгахгүй. Ижил навчны дээд ба ар талын тусдаа зурагт жигд бус усархаг толбо болон яг тухайн толбоны ар талын захын цагаан өнгөр хоёулаа бодитоор харагдвал potato_pattern="late_blight_leaf_pair". Булцууны огтлолын дамжуулах эд дагасан шаргал хүрэн цагираг харагдвал potato_pattern="tuber_vascular_ring" гэж тэмдэглэ. Эргэлзээтэй эсвэл ганц навчны зураг бол potato_pattern="unclear", decision="needs_photo". Өөр таримал, өөр өвчний хувьд potato_pattern="not_applicable". Шинж тэмдгээс үүсгэгчийн зүйлийг батлахгүй.
 - Дараах visual_evidence объектыг JSON-д заавал оруул. "decision" нь candidate эсвэл needs_photo; "wheat_rust_pattern" нь scattered, parallel_stripes, unclear эсвэл not_applicable; "layout_visible" нь JSON boolean; "rust_candidate" нь leaf_rust, stripe_rust, uncertain эсвэл none байна. Нэг л утга сонго.`;
 
-export const VISUAL_EVIDENCE_SCHEMA = '{"decision":"candidate","wheat_rust_pattern":"not_applicable","layout_visible":false,"rust_candidate":"none","rust_sign":"unclear","apple_surface":"not_applicable","apple_rot_two_views":false,"grape_both_sides":false,"grape_pattern":"unclear","onion_pattern":"not_applicable","onion_smut_two_views":false,"observation":""}';
+export const VISUAL_EVIDENCE_SCHEMA = '{"decision":"candidate","wheat_rust_pattern":"not_applicable","layout_visible":false,"rust_candidate":"none","rust_sign":"unclear","apple_surface":"not_applicable","apple_rot_two_views":false,"grape_both_sides":false,"grape_pattern":"unclear","onion_pattern":"not_applicable","onion_smut_two_views":false,"potato_pattern":"not_applicable","observation":""}';
 
 export function normalizeDiagnosticType(type, pathogen) {
   // UMN Extension, Clubroot: https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/yard-and-garden-problems/clubroot
@@ -35,6 +36,20 @@ export function screenDiagnosis(prediction, crop, { distinctPhotos = 1 } = {}) {
   const unspecifiedWheatRust = crop === "wheat" && /зэв|rust/.test(text) && !/ишний\s+зэв|stem rust/.test(text);
   const rust = rustCrop && (named || unspecifiedWheatRust || ["leaf_rust", "stripe_rust", "uncertain"].includes(declared));
   const hasRustSign = evidence?.rust_sign === "pigmented_pustules";
+  if (crop === "potato") {
+    const terms = (text + " " + String(prediction?.pathogen ?? "")).toLowerCase();
+    const late = /фитофтор|phytophthora\s+infestans|late blight|хожуу\s+хяр/.test(terms);
+    const ring = /цагираг\S*\s+илжрэл|ring rot|sepedonic/.test(terms);
+    if (late || ring || (evidence?.decision === "needs_photo" && evidence.potato_pattern === "unclear")) {
+      const pattern = late !== ring ? (late ? "late_blight_leaf_pair" : "tuber_vascular_ring") : null;
+      const observation = typeof evidence?.observation === "string" ? evidence.observation.trim() : "";
+      if (!pattern || evidence?.decision !== "candidate" || evidence.potato_pattern !== pattern || !observation ||
+          (late && distinctPhotos < 2)) {
+        return {status:"needs_photo",rust:false,followUp:"potato_leaf_and_tuber"};
+      }
+      return {status:"syndrome",candidate:late?"potato_late_blight":"potato_ring_rot",observation};
+    }
+  }
   if (crop === "onion") {
     const terms = (text + " " + String(prediction?.pathogen ?? "")).toLowerCase();
     const smut = /харуу|smut|urocystis/.test(terms);
