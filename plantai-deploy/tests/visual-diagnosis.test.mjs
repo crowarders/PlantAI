@@ -77,6 +77,16 @@ test("apple scab is not converted to brown rot on color alone", () => {
   const a = {decision:"candidate",apple_surface:"scab_like",observation:"Хуурай барзгар толбо."};
   assert.deepEqual(screenDiagnosis({disease_name:"Хүрэн илжрэл",pathogen:"Monilinia fructigena",visual_evidence:a},"apple"),{status:"needs_photo",rust:false});
   assert.equal(screenDiagnosis({disease_name:"Цахлай",visual_evidence:a},"apple").candidate,"apple_scab");
-  assert.equal(screenDiagnosis({disease_name:"Хүрэн илжрэл",visual_evidence:{...a,apple_surface:"rot_with_cream_tufts"}},"apple").candidate,"apple_brown_rot");
+  const rot={disease_name:"Хүрэн илжрэл",visual_evidence:{...a,apple_surface:"rot_with_cream_tufts",apple_rot_two_views:true}};
+  assert.equal(screenDiagnosis(rot,"apple").status,"needs_photo");
+  assert.equal(screenDiagnosis(rot,"apple",{distinctPhotos:2}).candidate,"apple_brown_rot");
+  assert.equal(screenDiagnosis({...rot,visual_evidence:{...rot.visual_evidence,apple_rot_two_views:false}},"apple",{distinctPhotos:2}).status,"needs_photo");
   assert.equal(screenDiagnosis({disease_name:"Алимны хлороз"},"apple").status,"unchanged");
+});
+
+test("grape powdery and downy mildew do not get named from a single leaf face",()=>{
+  const a={disease_name:"Гуалих",pathogen:"Uncinula necator",visual_evidence:{decision:"candidate",grape_both_sides:true,grape_pattern:"grape_powdery_pattern",observation:"Нунтаглаг өнгөр."}};
+  assert.deepEqual(screenDiagnosis(a,"grape"),{status:"needs_photo",rust:false,followUp:"grape_leaf_sides"});
+  assert.equal(screenDiagnosis(a,"grape",{distinctPhotos:2}).candidate,"grape_powdery");
+  assert.equal(screenDiagnosis({...a,disease_name:"Хуурамч гуалих",pathogen:"Plasmopara viticola"},"grape",{distinctPhotos:2}).status,"needs_photo");
 });
