@@ -76,7 +76,7 @@ const DB = {
     {name:"Оройн илжрэл",pathogen:"Кальцын дутагдал",type:"abiotic",symptoms:"Жимсний оройд бараан усархаг толбо.",treatment:"Кальцын бордоо, жигд усалгаа",severity:"medium"},
   ]},
   cucumber:{name:"Хэмх",icon:"🥒",diseases:[
-    {name:"Гуалах",pathogen:"Erysiphe communis",type:"fungal",symptoms:"Доод навчнуудад цагаан саарал өнгөр. Навч ишийг бүрхэнэ.",treatment:"Фунгицид (хүхэр), агааржуулалт, тэсвэртэй сорт",severity:"medium"},
+    {name:"Гуалах",pathogen:"Гуалах үүсгэгч мөөгөнцөр (зурагнаас зүйл ялгахгүй)",type:"fungal",symptoms:"Доод навчнуудад цагаан саарал өнгөр. Навч ишийг бүрхэнэ.",treatment:"Фунгицид (хүхэр), агааржуулалт, тэсвэртэй сорт",severity:"medium"},
     {name:"Аскохитоз",pathogen:"Ascochyta cucumis",type:"fungal",symptoms:"Навчинд том хүрэн бор толбо. Иш ялзарч хагарна.",treatment:"Хүлэмжийн ариутгал, фунгицид, агааржуулалт",severity:"high"},
     {name:"Бактерийн толбожилт",pathogen:"Pseudomonas syringae pv. lachrymans",type:"bacterial",symptoms:"Навчны судлын дагуу өнцөг хэлбэрийн толбууд.",treatment:"Эрүүл үрийн материал, хүлэмжийг агааржуулах",severity:"critical"},
   ]},
@@ -910,6 +910,16 @@ JSON БҮТЭЦ:
         details:String(parsed.details||""),
         source:"ai",
       };
+      if(visual.status==="syndrome"&&visual.candidate==="cucumber_powdery_mildew"){
+        res.disease_name="Хэмхийн гуалах";
+        res.pathogen="";
+        res.confidence=0;
+        res.description="Зурагт гуалах өвчний шинж нийцэж байна. Үүсгэгчийн зүйлийг зөвхөн зургаар ялгахгүй.";
+        res.treatment="";
+        res.prevention="";
+        res.details="";
+        res.provisional=true;
+      }
       if(visual.status==="provisional"){
         const leaf=visual.candidate==="leaf_rust";
         res.disease_name=leaf?"Буудайн навчны бор зэв":"Буудайн шар зэв";
@@ -1015,7 +1025,7 @@ JSON БҮТЭЦ:
             <span className="chip">✅ {allD.length}+ өвчин оношилдог</span>
             <span className="chip">📷 Зургаар шинжилнэ</span>
             <span className="chip">🌐 Бүрэн Монголоор</span>
-            <span className="chip">🌾 16 таримал</span>
+            <span className="chip">🌾 {Object.keys(DB).length} таримал</span>
           </div>
         </div>
       </div>}

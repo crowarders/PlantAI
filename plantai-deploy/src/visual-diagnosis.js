@@ -28,6 +28,12 @@ export function screenDiagnosis(prediction, crop) {
   const rust = rustCrop && (named || unspecifiedWheatRust || ["leaf_rust", "stripe_rust", "uncertain"].includes(declared));
   const hasRustSign = evidence?.rust_sign === "pigmented_pustules";
   if (evidence?.decision === "needs_photo") return { status: "needs_photo", rust: Boolean(rust && hasRustSign) };
+  // Several fungi cause visually similar powdery mildew on cucumber.
+  // A photos-only scan identifies the syndrome, not the fungal species.
+  if (crop === "cucumber" && /гуал|powdery mildew/.test(text) &&
+      !/хуурмаг|хуурамч|downy|pseudoperonospora/.test(text)) {
+    return { status: "syndrome", candidate: "cucumber_powdery_mildew" };
+  }
   if (!rust) return { status: "unchanged" };
   if (!hasRustSign) return { status: "needs_photo", rust: false };
   const expectedPattern = named === "leaf_rust" ? "scattered" : named === "stripe_rust" ? "parallel_stripes" : null;
