@@ -819,7 +819,7 @@ export default function PlantAI(){
 4. Бүх текст Монгол хэлээр байна
 ${VISUAL_EVIDENCE_RULES}`;
 
-    const extraForRequest=(!crop||crop==="wheat")?extraImg:null;
+    const extraForRequest=extraImg;
     const userMsg=`Өгсөн зургийг нягтлан шинжлээд доорх JSON бүтцийг бөглөнө үү.
 ${extraForRequest?"Эхний зураг нь үндсэн, хоёр дахь нь нэмэлт өнцөг. Хоёуланг нь харьцуул.":""}
 ${dbCtx}
@@ -1070,11 +1070,11 @@ JSON БҮТЭЦ:
                   </div>
                 )}
 
-                {img&&(!crop||crop==="wheat")&&(
+                {img&&(
                   <div className="glass" style={{padding:14,marginBottom:12}}>
                     <input type="file" ref={extraRef} accept="image/*" style={{display:"none"}} onChange={e=>{handleExtraImage(e.target.files?.[0]);e.target.value="";}}/>
                     <button type="button" className="btn btn-o" disabled={loading||extraPhotoPending} onClick={()=>extraRef.current?.click()}>{extraImg?"Нэмэлт зургаа солих":"Нэмэлт зураг оруулах"}</button>
-                    <p style={{fontSize:12,marginTop:8}}>Зэв ялгахад навчийг бүтнээр нь болон толбыг ойроос авсан хоёр зураг тустай.</p>
+                    <p style={{fontSize:12,marginTop:8}}>Өвчилсөн хэсгийг бүтнээр нь болон шинж тэмдгийг ойроос авсан хоёр зураг тустай.</p>
                     {extraImg&&<><img src={extraImg} alt="Нэмэлт зураг" style={{maxWidth:120,maxHeight:90,verticalAlign:"middle"}}/> <button type="button" disabled={loading} className="btn btn-o" onClick={clearExtraPhoto}>Хасах</button></>}
                     {extraPhotoPending&&<p role="status">Нэмэлт зургийг бэлдэж байна…</p>}
                     {extraPhotoError&&<p role="alert">{extraPhotoError}</p>}
@@ -1112,7 +1112,7 @@ JSON БҮТЭЦ:
                   {result.provisional&&<p style={{fontSize:13,marginBottom:10}}>Зурагт үндэслэсэн урьдчилсан онош. Арга хэмжээ авахаас өмнө агрономичоор баталгаажуулна уу.</p>}
                   {result.needsPhoto&&(
                     <div role="status">
-                      <p style={{fontSize:14,lineHeight:1.6,marginBottom:10}}>Өдрийн гэрэлд нэг зургийг навч бүтнээрээ харагдахаар, нөгөөг толбо тод харагдахаар ойроос аваарай.</p>
+                      <p style={{fontSize:14,lineHeight:1.6,marginBottom:10}}>Өдрийн гэрэлд нэг зургийг өвчилсөн хэсэг бүтнээрээ харагдахаар, нөгөөг шинж тэмдэг тод харагдахаар ойроос аваарай.</p>
                       <button className="btn btn-o" onClick={()=>setResult(null)}>Зургаа нэмэх эсвэл солих</button>
                     </div>
                   )}
