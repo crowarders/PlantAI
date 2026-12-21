@@ -7,6 +7,7 @@ const stripe = { disease_name: "Шар зэв", pathogen: "Puccinia glumarum (Pu
 const evidence = (rust_candidate, wheat_rust_pattern, overrides = {}) => ({
   decision: "candidate",
   rust_candidate,
+  rust_sign: "pigmented_pustules",
   wheat_rust_pattern,
   layout_visible: true,
   observation: "Зургаас харагдах тархалтын хэв маягийг тэмдэглэв.",
@@ -17,7 +18,7 @@ const check = (prediction, visual_evidence, crop = "wheat") =>
 
 test("D519-1 regression: the prior overconfident answer without structured evidence is withheld", () => {
   const oldProductionAnswer = { ...stripe, confidence: 87, treatment: "Not surfaced" };
-  assert.deepEqual(screenDiagnosis(oldProductionAnswer, "wheat"), { status: "needs_photo", rust: true });
+  assert.deepEqual(screenDiagnosis(oldProductionAnswer, "wheat"), { status: "needs_photo", rust: false });
 });
 
 test("D519-1 regression: a stripe label with independently reported scattered pattern is withheld", () => {
@@ -58,4 +59,10 @@ test("unrelated diagnoses and rust of an explicitly different crop retain the ex
   assert.equal(screenDiagnosis({ disease_name:"Ишний зэв",pathogen:"Puccinia graminis" },"wheat").status,"unchanged");
   assert.equal(screenDiagnosis({ disease_name:"Зэв" },"wheat").status,"needs_photo");
   assert.equal(screenDiagnosis(null,"wheat").status,"unchanged");
+});
+
+test("powdery coating and missing visual rust signs never get a rust caption", () => {
+  assert.deepEqual(check(stripe,evidence("stripe_rust","parallel_stripes",{rust_sign:"white_powder"})),{status:"needs_photo",rust:false});
+  assert.deepEqual(check({disease_name:"Зэв сэжигтэй"},evidence("uncertain","unclear",{decision:"needs_photo",rust_sign:"unclear"})),{status:"needs_photo",rust:false});
+  assert.equal(check({disease_name:"Үетний гуалах"},evidence("none","not_applicable",{rust_sign:"white_powder"})).status,"unchanged");
 });
