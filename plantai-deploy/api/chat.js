@@ -194,5 +194,12 @@ export default async function handler(req, res) {
   try { data = JSON.parse(text); } catch {
     return res.status(502).json({ error: "AI серверээс буруу хариу ирлээ (" + response.status + ")" });
   }
+  if (response.status === 400 && data?.error?.type === "invalid_request_error" &&
+      /^your credit balance is too low\b/i.test(String(data.error.message ?? ""))) {
+    return res.status(503).json({
+      code: "ai_credits_unavailable",
+      error: "AI үйлчилгээ түр боломжгүй байна. Дараа дахин оролдох эсвэл админд мэдэгдэнэ үү.",
+    });
+  }
   return res.status(response.status).json(data);
 }
