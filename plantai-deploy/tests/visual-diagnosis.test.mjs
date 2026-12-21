@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { screenDiagnosis } from "../src/visual-diagnosis.js";
+import { screenDiagnosis, normalizeDiagnosticType } from "../src/visual-diagnosis.js";
 
 const leaf = { disease_name: "Навчийн бор зэв", pathogen: "Puccinia triticina" };
 const stripe = { disease_name: "Шар зэв", pathogen: "Puccinia glumarum (Puccinia striiformis)" };
@@ -89,4 +89,26 @@ test("grape powdery and downy mildew do not get named from a single leaf face",(
   assert.deepEqual(screenDiagnosis(a,"grape"),{status:"needs_photo",rust:false,followUp:"grape_leaf_sides"});
   assert.equal(screenDiagnosis(a,"grape",{distinctPhotos:2}).candidate,"grape_powdery");
   assert.equal(screenDiagnosis({...a,disease_name:"Хуурамч гуалих",pathogen:"Plasmopara viticola"},"grape",{distinctPhotos:2}).status,"needs_photo");
+});
+
+test("black marks on the bulb neck do not pass as onion smut", () => {
+  const smut = {disease_name:"Харуу (сонгины хар харуу)",pathogen:"Urocystis cepulae"};
+  const insufficient = {status:"needs_photo",rust:false,followUp:"onion_neck_and_leaf"};
+  assert.deepEqual(screenDiagnosis(smut, "onion"), insufficient);
+  assert.deepEqual(check(smut,{decision:"candidate",onion_pattern:"neck_centered_rot",observation:"Хүзүүнээс эхэлсэн илжрэл."},"onion"),insufficient);
+  assert.deepEqual(check(smut,{decision:"candidate",onion_pattern:"smut_streaks",observation:" "},"onion"),insufficient);
+});
+
+test("distinct neck rot and onion smut patterns support only provisional syndrome labels", () => {
+  const visibleNeckRot = {decision:"candidate",onion_pattern:"neck_centered_rot",observation:"Хүзүү болон хайрсны завсар ялзарч, саарал өнгөртсөн."};
+  const visibleSmut = {decision:"candidate",onion_pattern:"smut_streaks",observation:"Навчин дээр хөө мэт урт нарийн хар судал."};
+  assert.equal(check({disease_name:"Хүзүүвчийн илжрэл"},visibleNeckRot,"onion").candidate,"onion_neck_rot");
+  assert.equal(check({disease_name:"Харуу"},visibleSmut,"onion").candidate,"onion_smut");
+  assert.equal(check({disease_name:"Хүзүүвчийн илжрэл эсвэл харуу"},visibleNeckRot,"onion").status,"needs_photo");
+  assert.equal(check({disease_name:"Зэв"},{},"onion").status,"unchanged");
+});
+
+test("Brassica clubroot is displayed as a protist, not a fungus", () => {
+  assert.equal(normalizeDiagnosticType("fungal","Plasmodiophora brassicae"), "protist");
+  assert.equal(normalizeDiagnosticType("fungal","Botrytis allii"), "fungal");
 });
