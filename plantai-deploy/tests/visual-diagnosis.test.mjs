@@ -72,3 +72,11 @@ test("cucumber powdery mildew is reported at syndrome level, not as a species", 
   assert.equal(screenDiagnosis({disease_name:"Хуурамч гуалах"},"cucumber").status,"unchanged");
   assert.equal(screenDiagnosis({disease_name:"Үетний гуалах"},"wheat").status,"unchanged");
 });
+
+test("apple scab is not converted to brown rot on color alone", () => {
+  const a = {decision:"candidate",apple_surface:"scab_like",observation:"Хуурай барзгар толбо."};
+  assert.deepEqual(screenDiagnosis({disease_name:"Хүрэн илжрэл",pathogen:"Monilinia fructigena",visual_evidence:a},"apple"),{status:"needs_photo",rust:false});
+  assert.equal(screenDiagnosis({disease_name:"Цахлай",visual_evidence:a},"apple").candidate,"apple_scab");
+  assert.equal(screenDiagnosis({disease_name:"Хүрэн илжрэл",visual_evidence:{...a,apple_surface:"rot_with_cream_tufts"}},"apple").candidate,"apple_brown_rot");
+  assert.equal(screenDiagnosis({disease_name:"Алимны хлороз"},"apple").status,"unchanged");
+});
