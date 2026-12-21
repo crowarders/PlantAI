@@ -164,6 +164,24 @@ test("Anthropic 529 алдааг статус, body-тойгоор нь дамж
   assert.equal(res.body.error.message, "Overloaded");
 });
 
+test("Anthropic credit exhaustion is sanitized and does not consume user quota", async () => {
+  process.env.FREE_DAILY_AI_LIMIT = "1";
+  const headers = await bearer();
+  upstream = { status: 400, body: {
+    type: "error",
+    error: { type: "invalid_request_error", message: "Your credit balance is too low to access the API." },
+    request_id: "req_example",
+  } };
+  const res = await call({ headers, body: goodBody() });
+  assert.equal(res.statusCode, 503);
+  assert.deepEqual(res.body, {
+    code: "ai_credits_unavailable",
+    error: "AI үйлчилгээ түр боломжгүй байна. Дараа дахин оролдох эсвэл админд мэдэгдэнэ үү.",
+  });
+  upstream = { status: 200, body: { content: [] } };
+  assert.equal((await call({ headers, body: goodBody() })).statusCode, 200);
+});
+
 test("үнэгүй багц: өдрийн хязгаарт хүрвэл 429, багцыг зөвхөн тэр үед шалгана", async () => {
   process.env.FREE_DAILY_AI_LIMIT = "3";
   let lookups = 0;
