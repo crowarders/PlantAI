@@ -414,6 +414,7 @@ export default function PlantAI(){
       const j=await resp.clone().json().catch(()=>null);
       if(resp.status===429&&j?.code==="daily_limit")return j.error||"Өнөөдрийн AI хүсэлтийн хязгаар дууслаа. Маргааш дахин оролдоно уу.";
       if(resp.status===503&&j?.code==="ai_credits_unavailable")return j.error||"AI үйлчилгээ түр боломжгүй байна. Дараа дахин оролдоно уу.";
+      if(resp.status===503&&["ai_key_missing","ai_provider_unavailable","ai_invalid_response"].includes(j?.code))return j.error||"AI үйлчилгээ түр боломжгүй байна.";
     }
     return null;
   };
@@ -842,7 +843,8 @@ JSON БҮТЭЦ:
 
     let parsed=null;
     let fallback="";
-    const maxAttempts=3;
+    // A pilot photo is a single paid attempt even if a response is unusable.
+    const maxAttempts=1;
 
     for(let attempt=1;attempt<=maxAttempts&&!parsed;attempt++){
       setProgress(attempt===1?"AI зургийг шинжилж байна...":attempt===2?"Дахин оролдож байна ("+attempt+"/"+maxAttempts+")...":"Сүүлийн оролдлого...");
