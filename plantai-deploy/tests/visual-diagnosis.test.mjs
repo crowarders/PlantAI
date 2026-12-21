@@ -101,9 +101,12 @@ test("black marks on the bulb neck do not pass as onion smut", () => {
 
 test("distinct neck rot and onion smut patterns support only provisional syndrome labels", () => {
   const visibleNeckRot = {decision:"candidate",onion_pattern:"neck_centered_rot",observation:"Хүзүү болон хайрсны завсар ялзарч, саарал өнгөртсөн."};
-  const visibleSmut = {decision:"candidate",onion_pattern:"smut_streaks",observation:"Навчин дээр хөө мэт урт нарийн хар судал."};
+  const visibleSmut = {decision:"candidate",onion_pattern:"smut_streaks",onion_smut_two_views:true,observation:"Навчин дээр хөө мэт урт нарийн хар судал."};
   assert.equal(check({disease_name:"Хүзүүвчийн илжрэл"},visibleNeckRot,"onion").candidate,"onion_neck_rot");
-  assert.equal(check({disease_name:"Харуу"},visibleSmut,"onion").candidate,"onion_smut");
+  const smut = {disease_name:"Харуу",visual_evidence:visibleSmut};
+  assert.equal(screenDiagnosis(smut,"onion").status,"needs_photo");
+  assert.equal(screenDiagnosis(smut,"onion",{distinctPhotos:2}).candidate,"onion_smut");
+  assert.equal(screenDiagnosis({...smut,visual_evidence:{...visibleSmut,onion_smut_two_views:false}},"onion",{distinctPhotos:2}).status,"needs_photo");
   assert.equal(check({disease_name:"Хүзүүвчийн илжрэл эсвэл харуу"},visibleNeckRot,"onion").status,"needs_photo");
   assert.equal(check({disease_name:"Зэв"},{},"onion").status,"unchanged");
 });
