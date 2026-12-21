@@ -6,9 +6,10 @@ export const VISUAL_EVIDENCE_RULES = `
 - Буудайн гуалах нь ихэвчлэн цагаан, гурил мэт өнгөрөөр харагдана. Цагаан өнгөр, хуурай шар толбо эсвэл гялбааг зэвийн өргөгдсөн өнгөт төвгөр гэж бүү үз. rust_sign нь зурагт харагдсан шинжээр pigmented_pustules (өнгө бүхий тод төвгөр), white_powder (цагаан нунтаглаг өнгөр), эсвэл unclear байна. Зэвийн тод төвгөр байхгүй бол rust_candidate=uncertain эсвэл none; цагаан өнгөрөөс дангаар нь зэв бүү сэжиглэ.
 - Зураг бүрийг тусад нь ажигла. Хэрэв хоёр зураг хоорондоо зөрчилтэй бол wheat_rust_pattern="unclear". Тархалтын хэв маяг харагдаагүй бол layout_visible=false. Бодитоор харагдаагүй эгнээ, өнгө, хэмжээг бүү зохио.
 - Буудайн бор эсвэл шар зэв гэж үзсэн бол rust_candidate-д leaf_rust эсвэл stripe_rust гэж тэмдэглэ. Зэв сэжигтэй боловч төрлийг ялгахгүй бол uncertain. Өөр онош бол none. Зурагнаас харсан шинжийг observation-д товч бич.
+- Алимны цахлайд навчны олив ногооноос хар хүрэн болж бараантах толбо, эсвэл жимсний хуурай барзгар, заримдаа хагарсан толбо нийцнэ. Алимны хүрэн илжрэлд хүрэн ялзарсан талбай дээрх цайвар товруу, заримдаа цагирагласан байрлал илүү нийцнэ. Зөвхөн бор өнгөөр нь ялгахгүй. apple_surface: scab_like, rot_with_cream_tufts, unclear, эсвэл not_applicable. Ялгах шинж байхгүй бол нэмэлт зураг хүс.
 - Дараах visual_evidence объектыг JSON-д заавал оруул. "decision" нь candidate эсвэл needs_photo; "wheat_rust_pattern" нь scattered, parallel_stripes, unclear эсвэл not_applicable; "layout_visible" нь JSON boolean; "rust_candidate" нь leaf_rust, stripe_rust, uncertain эсвэл none байна. Нэг л утга сонго.`;
 
-export const VISUAL_EVIDENCE_SCHEMA = '{"decision":"candidate","wheat_rust_pattern":"not_applicable","layout_visible":false,"rust_candidate":"none","rust_sign":"unclear","observation":""}';
+export const VISUAL_EVIDENCE_SCHEMA = '{"decision":"candidate","wheat_rust_pattern":"not_applicable","layout_visible":false,"rust_candidate":"none","rust_sign":"unclear","apple_surface":"not_applicable","observation":""}';
 
 function namedWheatRust(prediction) {
   const name = [prediction.disease_name, prediction.pathogen].filter(x => typeof x === "string").join(" ").toLowerCase();
@@ -33,6 +34,19 @@ export function screenDiagnosis(prediction, crop) {
   if (crop === "cucumber" && /гуал|powdery mildew/.test(text) &&
       !/хуурмаг|хуурамч|downy|pseudoperonospora/.test(text)) {
     return { status: "syndrome", candidate: "cucumber_powdery_mildew" };
+  }
+  if (crop === "apple") {
+    const appleTerms = (text+" "+String(prediction?.pathogen??"")).toLowerCase();
+    const scab = /цахлай|apple scab|venturia inaequalis/.test(appleTerms);
+    const rot = /хүрэн\s+илжрэл|brown rot|monilinia/.test(appleTerms);
+    if (scab || rot) {
+      const mark = scab&&!rot?"scab_like":rot&&!scab?"rot_with_cream_tufts":null;
+      if (!mark || evidence?.decision!=="candidate" || evidence.apple_surface!==mark ||
+          typeof evidence.observation!=="string" || !evidence.observation.trim()) {
+        return {status:"needs_photo",rust:false};
+      }
+      return {status:"syndrome",candidate:scab?"apple_scab":"apple_brown_rot",observation:evidence.observation.trim()};
+    }
   }
   if (!rust) return { status: "unchanged" };
   if (!hasRustSign) return { status: "needs_photo", rust: false };

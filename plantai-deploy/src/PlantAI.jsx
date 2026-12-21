@@ -920,6 +920,16 @@ JSON БҮТЭЦ:
         res.details="";
         res.provisional=true;
       }
+      if(visual.status==="syndrome"&&["apple_scab","apple_brown_rot"].includes(visual.candidate)){
+        res.disease_name=visual.candidate==="apple_scab"?"Алимны цахлай":"Алимны хүрэн илжрэл";
+        res.pathogen="";
+        res.confidence=0;
+        res.description=visual.observation;
+        res.treatment="";
+        res.prevention="";
+        res.details="";
+        res.provisional=true;
+      }
       if(visual.status==="provisional"){
         const leaf=visual.candidate==="leaf_rust";
         res.disease_name=leaf?"Буудайн навчны бор зэв":"Буудайн шар зэв";
