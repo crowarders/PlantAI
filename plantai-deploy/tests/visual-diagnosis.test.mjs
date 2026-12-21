@@ -66,3 +66,9 @@ test("powdery coating and missing visual rust signs never get a rust caption", (
   assert.deepEqual(check({disease_name:"Зэв сэжигтэй"},evidence("uncertain","unclear",{decision:"needs_photo",rust_sign:"unclear"})),{status:"needs_photo",rust:false});
   assert.equal(check({disease_name:"Үетний гуалах"},evidence("none","not_applicable",{rust_sign:"white_powder"})).status,"unchanged");
 });
+
+test("cucumber powdery mildew is reported at syndrome level, not as a species", () => {
+  assert.deepEqual(screenDiagnosis({disease_name:"Гуалах (Үет гуалах)", pathogen:"Erysiphe communis"},"cucumber"),{status:"syndrome",candidate:"cucumber_powdery_mildew"});
+  assert.equal(screenDiagnosis({disease_name:"Хуурамч гуалах"},"cucumber").status,"unchanged");
+  assert.equal(screenDiagnosis({disease_name:"Үетний гуалах"},"wheat").status,"unchanged");
+});
