@@ -115,3 +115,19 @@ test("Brassica clubroot is displayed as a protist, not a fungus", () => {
   assert.equal(normalizeDiagnosticType("fungal","Plasmodiophora brassicae"), "protist");
   assert.equal(normalizeDiagnosticType("fungal","Botrytis allii"), "fungal");
 });
+
+test("the potato ring rot leaf-photo failure cannot be labeled late blight from one image", () => {
+  const original = {disease_name:"Фитофтор (төмсний хожуу хярын өвчин)",pathogen:"Phytophthora infestans",confidence:78};
+  const claimedPair = {...original,visual_evidence:{decision:"candidate",potato_pattern:"late_blight_leaf_pair",observation:"Толбоны арын захад цагаан өнгөр."}};
+  assert.deepEqual(screenDiagnosis(original,"potato"),{status:"needs_photo",rust:false,followUp:"potato_leaf_and_tuber"});
+  assert.equal(screenDiagnosis(claimedPair,"potato",{distinctPhotos:1}).status,"needs_photo");
+  assert.equal(screenDiagnosis(claimedPair,"potato",{distinctPhotos:2}).candidate,"potato_late_blight");
+});
+
+test("potato ring rot needs a vascular-ring sign, not a generic wilting leaf", () => {
+  const ring = {disease_name:"Цагирган илжрэл",pathogen:"Clavibacter sepedonicus"};
+  assert.equal(screenDiagnosis(ring,"potato").status,"needs_photo");
+  const r = check(ring,{decision:"candidate",potato_pattern:"tuber_vascular_ring",observation:"Дамжуулах эд дагуу шаргал хүрэн цагираг."},"potato");
+  assert.equal(r.candidate,"potato_ring_rot");
+  assert.equal(screenDiagnosis({disease_name:"Альтернариоз"},"potato").status,"unchanged");
+});
