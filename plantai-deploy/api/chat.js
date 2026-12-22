@@ -9,7 +9,7 @@ import { readUsers, effectiveTier } from "./_lib/users.js";
 const ANTHROPIC_URL = "https://api.anthropic.com/v1/messages";
 const OPENAI_URL = "https://api.openai.com/v1/responses";
 const OPENAI_PILOT_BRANCH = "test/rust-live-validation";
-export const OPENAI_PILOT_MODEL = "gpt-5-mini-2025-08-07";
+export const OPENAI_PILOT_MODEL = "gpt-4.1-mini";
 
 function openAIPreview() {
   return process.env.VERCEL_ENV === "preview" &&
@@ -115,7 +115,6 @@ function buildOpenAIBody(body) {
   return {
     model: OPENAI_PILOT_MODEL,
     max_output_tokens: body.max_tokens,
-    reasoning: { effort: "low" },
     store: false,
     instructions: hasImage ? (instructions ? instructions + "\n" : "") + "Return exactly one JSON object." : instructions,
     input,
