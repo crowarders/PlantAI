@@ -2,7 +2,7 @@
    Ажиллуулах: npm test */
 import { test, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
-import handler, { _internals, MAX_TOKENS_CAP, OPENAI_PILOT_MODEL } from "../api/chat.js";
+import handler, { _internals, MAX_TOKENS_CAP, OPENAI_PILOT_MODEL, OPENAI_DISEASE_BENCH_MODEL } from "../api/chat.js";
 import { signJWT } from "../api/_lib/auth.js";
 
 const SECRET = "test-jwt-secret";
@@ -336,4 +336,22 @@ test("Anthropic алдаа буцаасан хүсэлт хязгаарт тоо
   upstream = { status: 200, body: { content: [] } };
   assert.equal((await call({ headers: h, body: goodBody() })).statusCode, 200);
   assert.equal((await call({ headers: h, body: goodBody() })).statusCode, 429);
+});
+
+test("the comparison model is fixed and used only for Preview's plant-disease image workflow", async () => {
+  setPilot();
+  upstream.body = completed('{"visual_evidence":{"decision":"needs_photo"}}');
+  const system = "Зураг дээрх ургамлын гэмтлийг Монголоор ажиглаж, зөвхөн нэг JSON объект буцаа.";
+  const messages = [{role:"user",content:[photo(),{type:"text",text:"Хэсэг: Навч."}]}];
+  const comparison = await call({headers:await bearer(),body:{...goodBody(),system,messages}});
+  assert.equal(comparison.statusCode,200);
+  assert.equal(calls[0].body.model,OPENAI_DISEASE_BENCH_MODEL);
+  assert.equal(comparison.body.model,OPENAI_DISEASE_BENCH_MODEL);
+  assert.equal(calls[0].body.store,false);
+  const regular = await call({headers:await bearer(),body:{...goodBody(),system:"Ургамлын хортон шавжийг тань.",messages}});
+  assert.equal(regular.body.model,OPENAI_PILOT_MODEL);
+  process.env.VERCEL_ENV="production";
+  await call({headers:await bearer(),body:{...goodBody(),system,messages}});
+  assert.equal(calls[2].url,"https://api.anthropic.com/v1/messages");
+  assert.equal(calls[2].body.model,"claude-sonnet-5");
 });
