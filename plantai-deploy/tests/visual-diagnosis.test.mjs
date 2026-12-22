@@ -141,3 +141,23 @@ test("potato ring rot needs a vascular-ring sign, not a generic wilting leaf", (
   assert.equal(r.candidate,"potato_ring_rot");
   assert.equal(screenDiagnosis({disease_name:"Альтернариоз"},"potato").status,"unchanged");
 });
+
+test("known loose-smut fixture's confident head-blight answer cannot appear from one photo", () => {
+  const original = {disease_name:"Түрүүний фузариоз",pathogen:"Fusarium spp.",confidence:80,treatment:"Unverified dose"};
+  const required = {status:"needs_photo",rust:false,followUp:"wheat_head_views"};
+  assert.deepEqual(screenDiagnosis(original,"wheat"),required);
+  const report = {decision:"candidate",wheat_head_pattern:"bleached_spikelets_with_pink_or_orange_growth",
+    wheat_head_two_views:true,observation:"Хэсэгчилж цайсан түрүүхэйн дээр ягаавтар өнгөр."};
+  assert.deepEqual(check(original,report),required);
+  assert.deepEqual(screenDiagnosis({...original,visual_evidence:{...report,wheat_head_pattern:"exposed_black_spore_mass"}},"wheat",{distinctPhotos:2}),required);
+  assert.equal(screenDiagnosis({...original,visual_evidence:report},"wheat",{distinctPhotos:2}).candidate,"wheat_head_blight");
+});
+
+test("only exposed spore masses support a provisional wheat loose-smut label", () => {
+  const smut = {disease_name:"Тоост харуу"};
+  const report = {decision:"candidate",wheat_head_pattern:"exposed_black_spore_mass",observation:"Үрийн оронд хар нунтаглаг бөөгнөрөл."};
+  assert.equal(check(smut,report).candidate,"wheat_loose_smut");
+  assert.equal(check(smut,{...report,wheat_head_pattern:"unclear"}).status,"needs_photo");
+  assert.equal(check({disease_name:"Битүү харуу",pathogen:"Tilletia caries"},report).status,"unchanged");
+  assert.equal(screenDiagnosis({disease_name:"Фузариоз",pathogen:"Fusarium spp."},"wheat").status,"unchanged");
+});
