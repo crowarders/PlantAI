@@ -964,6 +964,16 @@ JSON БҮТЭЦ:
         res.details="";
         res.provisional=true;
       }
+      if(visual.status==="syndrome"&&["wheat_loose_smut","wheat_head_blight"].includes(visual.candidate)){
+        res.disease_name=visual.candidate==="wheat_loose_smut"?"Буудайн тоост харуу сэжигтэй":"Буудайн түрүүний фузариоз сэжигтэй";
+        res.pathogen="";
+        res.confidence=0;
+        res.description=visual.observation;
+        res.treatment="";
+        res.prevention="";
+        res.details="";
+        res.provisional=true;
+      }
       if(visual.status==="syndrome"&&visual.candidate==="wheat_stem_rust"){
         res.disease_name="Буудайн ишний зэв сэжигтэй";
         res.pathogen="";
@@ -1176,7 +1186,7 @@ JSON БҮТЭЦ:
                   {result.provisional&&<p style={{fontSize:13,marginBottom:10}}>Зурагт үндэслэсэн урьдчилсан онош. Арга хэмжээ авахаас өмнө агрономичоор баталгаажуулна уу.</p>}
                   {result.needsPhoto&&(
                     <div role="status">
-                      <p style={{fontSize:14,lineHeight:1.6,marginBottom:10}}>{result.followUp==="grape_leaf_sides" ? "Ижил навчны дээд ба ар талыг өдрийн гэрэлд тус тусад нь ойроос аваарай." : result.followUp==="onion_neck_and_leaf" ? "Сонгиныг бүтнээр нь, дараа нь хүзүү эсвэл навч дээрх гэмтлийг тод харагдахаар ойроос аваарай." : result.followUp==="potato_leaf_and_tuber" ? "Толботой навчны дээд ба ар талыг тусад нь ойроос аваарай. Хэрэв булцууны огтлолын зураг байгаа бол хавсаргаарай." : "Өдрийн гэрэлд нэг зургийг өвчилсөн хэсэг бүтнээрээ харагдахаар, нөгөөг шинж тэмдэг тод харагдахаар ойроос аваарай."}</p>
+                      <p style={{fontSize:14,lineHeight:1.6,marginBottom:10}}>{result.followUp==="wheat_head_views" ? "Ижил ургамлын түрүүг бүтнээр нь, дараа нь гэмтсэн түрүүхэйнүүдийг өдрийн гэрэлд ойроос аваарай." : result.followUp==="grape_leaf_sides" ? "Ижил навчны дээд ба ар талыг өдрийн гэрэлд тус тусад нь ойроос аваарай." : result.followUp==="onion_neck_and_leaf" ? "Сонгиныг бүтнээр нь, дараа нь хүзүү эсвэл навч дээрх гэмтлийг тод харагдахаар ойроос аваарай." : result.followUp==="potato_leaf_and_tuber" ? "Толботой навчны дээд ба ар талыг тусад нь ойроос аваарай. Хэрэв булцууны огтлолын зураг байгаа бол хавсаргаарай." : "Өдрийн гэрэлд нэг зургийг өвчилсөн хэсэг бүтнээрээ харагдахаар, нөгөөг шинж тэмдэг тод харагдахаар ойроос аваарай."}</p>
                       {result.followUp==="wheat_stem_views"&&<p style={{fontSize:13,marginBottom:8}}>Ижил ургамлын иш, навчны углуургыг бүтнээр нь, дараа нь гэмтсэн хэсгийг ойроос аваарай.</p>}
                       <button className="btn btn-o" onClick={()=>setResult(null)}>Зургаа нэмэх эсвэл солих</button>
                     </div>
