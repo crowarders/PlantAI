@@ -56,9 +56,19 @@ test("a generic suspicion or explicitly insufficient photo requests another phot
 test("unrelated diagnoses and rust of an explicitly different crop retain the existing path", () => {
   assert.equal(screenDiagnosis({ disease_name:"Фузариоз" },"wheat").status,"unchanged");
   assert.equal(screenDiagnosis(stripe,"barley").status,"unchanged");
-  assert.equal(screenDiagnosis({ disease_name:"Ишний зэв",pathogen:"Puccinia graminis" },"wheat").status,"unchanged");
+  assert.equal(screenDiagnosis({ disease_name:"Ишний зэв",pathogen:"Puccinia graminis" },"wheat").status,"needs_photo");
   assert.equal(screenDiagnosis({ disease_name:"Зэв" },"wheat").status,"needs_photo");
   assert.equal(screenDiagnosis(null,"wheat").status,"unchanged");
+});
+
+test("wheat powdery mildew cannot pass as stem rust from one image", () => {
+  const falseAnswer={disease_name:"Буудай ишний зэв",pathogen:"Puccinia graminis",confidence:75};
+  assert.deepEqual(screenDiagnosis(falseAnswer,"wheat"),{status:"needs_photo",rust:false,followUp:"wheat_stem_views"});
+  const stemEvidence=evidence("stem_rust","stem_ragged",{stem_rust_two_views:true,observation:"Ишин дээр улаан хүрэн сэмэрхий төвгөр."});
+  assert.equal(check(falseAnswer,stemEvidence).status,"needs_photo");
+  assert.equal(screenDiagnosis({...falseAnswer,visual_evidence:{...stemEvidence,rust_sign:"white_powder"}},"wheat",{distinctPhotos:2}).status,"needs_photo");
+  assert.equal(screenDiagnosis({...falseAnswer,visual_evidence:stemEvidence},"wheat",{distinctPhotos:2}).candidate,"wheat_stem_rust");
+  assert.equal(screenDiagnosis({disease_name:"Гуалах",pathogen:"Blumeria graminis"},"wheat").status,"unchanged");
 });
 
 test("powdery coating and missing visual rust signs never get a rust caption", () => {
