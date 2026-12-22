@@ -793,7 +793,7 @@ ${VISUAL_EVIDENCE_RULES}`;
 Таримал: ${DB[crop]?.name??"сонгоогүй"}. Хэрэглэгчийн сонгосон хэсэг: ${PHOTO_PARTS[partForRequest]}.
 ${cropReference?"Харьцуулах лавлах:\n"+cropReference:"Лавлахаас нэр тааж бөглөх хэрэггүй."}
 JSON: {"disease_name":"","pathogen":"","visual_evidence":${VISUAL_EVIDENCE_SCHEMA}}
-Ялгах тодорхой шинжгүй бол disease_name, pathogen талбарыг хоосон үлдээ.`;
+Эхлээд photo_part, observation ба зурагт тохирох шинжийн талбаруудыг бөглө. Ургамлын хэсэг, шинж тод боловч Монгол нэрэнд эргэлзвэл ажиглалтаа үлдээж disease_name, pathogen хоосон байж болно. Тод шинж зурагт үнэхээр харагдвал decision="candidate"; зураг хэрэгтэй бол "needs_photo". Жишээний утгуудыг хуулалгүй энэ зургаа үнэл.`;
 
     const imgData=img.split(",")[1];
     const mt=img.startsWith("data:image/png")?"image/png":img.startsWith("data:image/webp")?"image/webp":"image/jpeg";

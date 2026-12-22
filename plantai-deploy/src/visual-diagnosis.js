@@ -178,6 +178,20 @@ export function buildPhotoDiagnosis(prediction, crop, {part = "unclear", distinc
   if ((eyespot && seen !== "stem_base") || (rootDisease && !["root","stem_base"].includes(seen))) {
     return followUpPhoto({followUp:part==="head"?"wheat_head_views":undefined});
   }
+  // In the named wheat flow, structured visible signs can supply a provisional
+  // candidate even when the free-text diagnosis is blank. An explicit competing
+  // caption is never silently overridden. These are same-model cues, not proof.
+  if (crop === "wheat" && part === seen && concrete && observation && evidence.decision === "candidate" && !name) {
+    const leafCandidate = seen === "leaf" && evidence.layout_visible === true && evidence.rust_sign === "pigmented_pustules";
+    const signCandidate = leafCandidate && evidence.wheat_rust_pattern === "scattered" ? "leaf_rust" :
+      leafCandidate && evidence.wheat_rust_pattern === "parallel_stripes" ? "stripe_rust" :
+      seen === "head" && evidence.wheat_head_pattern === "exposed_black_spore_mass" ? "wheat_loose_smut" : null;
+    const agrees = signCandidate === "wheat_loose_smut" ? evidence.rust_candidate === "none" :
+      signCandidate && (evidence.rust_candidate === signCandidate || evidence.rust_candidate === "none");
+    if (signCandidate && agrees && !String(prediction.pathogen??"").trim()){
+      return photoResult({disease_name:photoLabels[signCandidate]+" сэжигтэй",description:observation,provisional:true,source:"ai"});
+    }
+  }
   const visual = screenDiagnosis(prediction,crop,{distinctPhotos});
   if (visual.status === "needs_photo") return followUpPhoto(visual);
   if (!name || !observation || !concrete || evidence.decision !== "candidate") return followUpPhoto({});
