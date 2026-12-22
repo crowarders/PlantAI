@@ -131,12 +131,19 @@ const pilotError = (res, code = "ai_provider_unavailable", detail = "") => res.s
 
 function safeOpenAIFailure(status, error) {
   const code = error?.code;
-  if (code === "insufficient_quota" || code === "billing_hard_limit_reached") {
+  if (code === "api_key_spend_limit_exceeded") return ["key_budget", "OpenAI API түлхүүрийн зарцуулалтын хязгаарт хүрлээ."];
+  if (code === "project_spend_limit_exceeded") return ["project_budget", "OpenAI төслийн зарцуулалтын хязгаарт хүрлээ."];
+  if (code === "organization_spend_limit_exceeded") return ["organization_budget", "OpenAI байгууллагын зарцуулалтын хязгаарт хүрлээ."];
+  if (code === "organization_usage_limit_exceeded") return ["organization_usage", "OpenAI байгууллагын ашиглалтын хязгаарт хүрлээ."];
+  if (code === "billing_hard_limit_reached" || code === "insufficient_quota" || error?.type === "insufficient_quota") {
     return ["quota", "OpenAI API-ийн ашиглах эрхийн үлдэгдэл эсвэл төлбөрийн хязгаар хүрэлцэхгүй байна."];
   }
   if (status === 401) return ["authentication", "OpenAI энэ API түлхүүрийг зөвшөөрсөнгүй."];
   if (status === 403 || status === 404) return ["access", "OpenAI загварт хандах эрхийг шалгана уу."];
-  if (status === 429) return ["rate_limit", "OpenAI-ийн хүсэлтийн давтамжийн хязгаарт хүрлээ."];
+  if (status === 429 && (code === "rate_limit_exceeded" || error?.type === "requests" || error?.type === "tokens")) {
+    return ["rate_limit", "OpenAI-ийн хүсэлтийн давтамжийн хязгаарт хүрлээ."];
+  }
+  if (status === 429) return ["limit_unknown", "OpenAI хүсэлтийг хязгаарлалаа (429). API төслийн төлбөр, ашиглалтын хязгаарыг шалгана уу."];
   if (status === 400 || status === 422) return ["request", "OpenAI оношлогооны хүсэлтийн форматыг хүлээн авсангүй."];
   return ["unavailable", ""];
 }
