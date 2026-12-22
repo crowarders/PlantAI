@@ -10,6 +10,8 @@ const ANTHROPIC_URL = "https://api.anthropic.com/v1/messages";
 const OPENAI_URL = "https://api.openai.com/v1/responses";
 const OPENAI_PILOT_BRANCH = "test/rust-live-validation";
 export const OPENAI_PILOT_MODEL = "gpt-4.1-mini";
+export const OPENAI_DISEASE_BENCH_MODEL = "gpt-5.4-mini";
+const DISEASE_PHOTO_PROMPT = "Зураг дээрх ургамлын гэмтлийг Монголоор ажиглаж,";
 
 function openAIPreview() {
   return process.env.VERCEL_ENV === "preview" &&
@@ -100,6 +102,9 @@ function buildOpenAIBody(body) {
     ? body.system.map(block => block.text).join("\n")
     : body.system;
   const hasImage = body.messages.some(m => Array.isArray(m.content) && m.content.some(b => b.type === "image"));
+  // This branch can be reached only on the authenticated OpenAI Preview.
+  // Fixed comparison model for plant disease photos; other tools are unchanged.
+  const diseasePhoto = hasImage && instructions?.startsWith(DISEASE_PHOTO_PROMPT);
   const input = body.messages.map(m => {
     if (typeof m.content === "string") return { role: m.role, content: m.content };
     if (m.role === "assistant") {
@@ -113,7 +118,7 @@ function buildOpenAIBody(body) {
   });
   if (input.includes(null)) return null;
   return {
-    model: OPENAI_PILOT_MODEL,
+    model: diseasePhoto ? OPENAI_DISEASE_BENCH_MODEL : OPENAI_PILOT_MODEL,
     max_output_tokens: body.max_tokens,
     store: false,
     instructions: hasImage ? (instructions ? instructions + "\n" : "") + "Return exactly one JSON object." : instructions,
@@ -148,7 +153,7 @@ function safeOpenAIFailure(status, error) {
   return ["unavailable", ""];
 }
 
-function readOpenAIResult(data, wantsJSON) {
+function readOpenAIResult(data, wantsJSON, model = OPENAI_PILOT_MODEL) {
   if (data?.status !== "completed" || !Array.isArray(data.output)) return null;
   const blocks = data.output.flatMap(item =>
     item?.type === "message" && item.role === "assistant" && Array.isArray(item.content) ? item.content : []);
@@ -165,7 +170,7 @@ function readOpenAIResult(data, wantsJSON) {
   for (const key of ["input_tokens", "output_tokens", "total_tokens"]) {
     if (Number.isSafeInteger(data.usage?.[key]) && data.usage[key] >= 0) usage[key] = data.usage[key];
   }
-  return { content: [{ type: "text", text }], provider: "openai", model: OPENAI_PILOT_MODEL, usage };
+  return { content: [{ type: "text", text }], provider: "openai", model, usage };
 }
 
 /* ─── Үнэгүй багцын өдрийн хязгаар ───
@@ -269,7 +274,7 @@ export default async function handler(req, res) {
         console.warn("PlantAI OpenAI Preview error", response.status, kind);
         return pilotError(res, "ai_provider_unavailable", detail);
       }
-      const result = readOpenAIResult(await response.json(), !!pilotBody.text);
+      const result = readOpenAIResult(await response.json(), !!pilotBody.text, pilotBody.model);
       // A completed but unusable response can still be billed; no hidden retry.
       return result ? res.status(200).json(result) : pilotError(res, "ai_invalid_response");
     } catch {
