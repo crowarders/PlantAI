@@ -104,7 +104,7 @@ function buildOpenAIBody(body) {
   const hasImage = body.messages.some(m => Array.isArray(m.content) && m.content.some(b => b.type === "image"));
   // This branch can be reached only on the authenticated OpenAI Preview.
   // Fixed comparison model for plant disease photos; other tools are unchanged.
-  const diseasePhoto = hasImage && instructions?.startsWith(DISEASE_PHOTO_PROMPT);
+  const diseasePhoto = process.env.PLANTAI_BENCH_VISION === "gpt-5.4-mini" && hasImage && instructions?.startsWith(DISEASE_PHOTO_PROMPT);
   const input = body.messages.map(m => {
     if (typeof m.content === "string") return { role: m.role, content: m.content };
     if (m.role === "assistant") {
