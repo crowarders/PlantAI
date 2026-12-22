@@ -128,6 +128,7 @@ test("OpenAI quota errors, refusals and malformed results are never diagnoses or
   upstream={status:429,body:{error:{code:"insufficient_quota",message:"provider-only detail"}}};
   const unavailable=await call({headers,body});
   assert.equal(unavailable.body.code,"ai_provider_unavailable");
+  assert.match(unavailable.body.error,/үлдэгдэл/);
   assert.ok(!JSON.stringify(unavailable.body).includes("provider-only detail"));
   assert.equal(calls.length,1);
   for (const response of [
@@ -141,6 +142,16 @@ test("OpenAI quota errors, refusals and malformed results are never diagnoses or
     assert.equal(failed.body.content,undefined);
   }
   assert.equal(calls.length,5);
+});
+
+test("upstream OpenAI authentication errors do not sign out PlantAI users", async () => {
+  setPilot();
+  upstream={status:401,body:{error:{code:"invalid_api_key",message:"provider diagnostic not for the client"}}};
+  const r=await call({headers:await bearer(),body:goodBody()});
+  assert.equal(r.statusCode,503);
+  assert.match(r.body.error,/түлхүүр/);
+  assert.ok(!JSON.stringify(r.body).includes("provider diagnostic"));
+  assert.equal(calls.length,1);
 });
 afterEach(() => { globalThis.fetch = realFetch; });
 
