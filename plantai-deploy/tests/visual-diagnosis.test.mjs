@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { screenDiagnosis, normalizeDiagnosticType } from "../src/visual-diagnosis.js";
+import { screenDiagnosis, normalizeDiagnosticType, buildPhotoDiagnosis } from "../src/visual-diagnosis.js";
 
 const leaf = { disease_name: "Навчийн бор зэв", pathogen: "Puccinia triticina" };
 const stripe = { disease_name: "Шар зэв", pathogen: "Puccinia glumarum (Puccinia striiformis)" };
@@ -160,4 +160,36 @@ test("only exposed spore masses support a provisional wheat loose-smut label", (
   assert.equal(check(smut,{...report,wheat_head_pattern:"unclear"}).status,"needs_photo");
   assert.equal(check({disease_name:"Битүү харуу",pathogen:"Tilletia caries"},report).status,"unchanged");
   assert.equal(screenDiagnosis({disease_name:"Фузариоз",pathogen:"Fusarium spp."},"wheat").status,"unchanged");
+});
+
+test("user-selected head photo cannot yield an eyespot diagnosis even if the model hallucinates seeing the stem base",()=>{
+  const answer = {disease_name:"Үндэсний хузуувчийн илжрэл",pathogen:"Pseudocercosporella herpotrichoides",confidence:75,treatment:"random dose"};
+  for(const part of ["head","stem_base","whole","unclear"]){
+    const result = buildPhotoDiagnosis({...answer,visual_evidence:{decision:"candidate",photo_part:part,observation:"Ишний угт толбо."}},"wheat",{part:"head"});
+    assert.equal(result.needsPhoto,true);
+    assert.equal(result.treatment,"");
+    assert.equal(result.confidence,0);
+  }
+});
+
+test("a plausible supported photo label is only provisional and cannot inherit a model's percentage or treatment",()=>{
+  const p = {disease_name:"Цахлай",pathogen:"Venturia inaequalis",confidence:100,severity:"critical",treatment:"Unverified dose",
+    details:"Invented detail",description:"Invented description",visual_evidence:{decision:"candidate",photo_part:"fruit",
+      apple_surface:"scab_like",observation:"Жимсэн дээр хуурай барзгар толбо."}};
+  const a = buildPhotoDiagnosis(p,"apple",{part:"fruit"});
+  assert.equal(a.disease_name,"Алимны цахлай сэжигтэй");
+  assert.equal(a.provisional,true);
+  assert.equal(a.description,p.visual_evidence.observation);
+  assert.equal(a.confidence,0);
+  assert.equal(a.severity,null);
+  assert.equal(a.pathogen,"");
+  assert.equal(a.treatment,"");
+  assert.equal(a.details,"");
+  assert.equal(buildPhotoDiagnosis(p,"apple",{part:"root"}).needsPhoto,true);
+});
+
+test("missing evidence and healthy-looking images cannot become a definite diagnosis",()=>{
+  assert.equal(buildPhotoDiagnosis({disease_name:"Фузариоз",confidence:100},"wheat").needsPhoto,true);
+  assert.equal(buildPhotoDiagnosis({disease_name:"Эрүүл",visual_evidence:{decision:"no_visible_symptoms",photo_part:"leaf",observation:"Шинж харагдахгүй."}},"wheat").needsPhoto,true);
+  assert.equal(buildPhotoDiagnosis(null,"wheat"),null);
 });
