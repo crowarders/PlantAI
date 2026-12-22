@@ -356,6 +356,14 @@ test("the comparison model is fixed and used only for Preview's plant-disease im
   assert.equal(regular.body.model,OPENAI_PILOT_MODEL);
   process.env.VERCEL_ENV="production";
   await call({headers:await bearer(),body:{...goodBody(),system,messages}});
-  assert.equal(calls[3].url,"https://api.anthropic.com/v1/messages");
-  assert.equal(calls[3].body.model,"claude-sonnet-5");
+  assert.equal(calls[3].url,"https://api.openai.com/v1/responses");
+  assert.equal(calls[3].body.model,OPENAI_PILOT_MODEL);
+  const actualProdText = await call({headers:await bearer(),body:goodBody()});
+  assert.equal(actualProdText.statusCode,200);
+  assert.equal(calls[4].url,"https://api.anthropic.com/v1/messages");
+  await call({headers:await bearer(),body:{...goodBody(),system:"Ургамлын хортон шавжийг тань.",messages}});
+  assert.equal(calls[5].url,"https://api.anthropic.com/v1/messages");
+  delete process.env.OPENAI_API_KEY;
+  await call({headers:await bearer(),body:{...goodBody(),system,messages}});
+  assert.equal(calls[6].url,"https://api.anthropic.com/v1/messages");
 });
