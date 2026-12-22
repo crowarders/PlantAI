@@ -123,12 +123,24 @@ function buildOpenAIBody(body) {
   };
 }
 
-const pilotError = (res, code = "ai_provider_unavailable") => res.status(503).json({
+const pilotError = (res, code = "ai_provider_unavailable", detail = "") => res.status(503).json({
   code,
-  error: code === "ai_key_missing"
+  error: detail || (code === "ai_key_missing"
     ? "Туршилтын орчинд OpenAI API түлхүүр тохируулаагүй байна."
-    : "OpenAI түр хариу өгөхгүй байна. Дараа дахин оролдоно уу.",
+    : "OpenAI түр хариу өгөхгүй байна. Дараа дахин оролдоно уу."),
 });
+
+function safeOpenAIFailure(status, error) {
+  const code = error?.code;
+  if (code === "insufficient_quota" || code === "billing_hard_limit_reached") {
+    return ["quota", "OpenAI API-ийн ашиглах эрхийн үлдэгдэл эсвэл төлбөрийн хязгаар хүрэлцэхгүй байна."];
+  }
+  if (status === 401) return ["authentication", "OpenAI энэ API түлхүүрийг зөвшөөрсөнгүй."];
+  if (status === 403 || status === 404) return ["access", "OpenAI загварт хандах эрхийг шалгана уу."];
+  if (status === 429) return ["rate_limit", "OpenAI-ийн хүсэлтийн давтамжийн хязгаарт хүрлээ."];
+  if (status === 400 || status === 422) return ["request", "OpenAI оношлогооны хүсэлтийн форматыг хүлээн авсангүй."];
+  return ["unavailable", ""];
+}
 
 function readOpenAIResult(data, wantsJSON) {
   if (data?.status !== "completed" || !Array.isArray(data.output)) return null;
@@ -245,13 +257,18 @@ export default async function handler(req, res) {
       });
       if (!response.ok) {
         refundQuota(email);
-        return pilotError(res);
+        const failure = await response.json().catch(() => null);
+        const [kind, detail] = safeOpenAIFailure(response.status, failure?.error);
+        // Do not log raw messages: these can contain credential or input fragments.
+        console.warn("PlantAI OpenAI Preview error", response.status, kind);
+        return pilotError(res, "ai_provider_unavailable", detail);
       }
       const result = readOpenAIResult(await response.json(), !!pilotBody.text);
       // A completed but unusable response can still be billed; no hidden retry.
       return result ? res.status(200).json(result) : pilotError(res, "ai_invalid_response");
     } catch {
       if (!response) refundQuota(email);
+      console.warn("PlantAI OpenAI Preview transport or response decoding error");
       return pilotError(res);
     }
   }
