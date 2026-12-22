@@ -1,6 +1,8 @@
 // Visual differentiation only; no disease probability is inferred from this check.
 export const VISUAL_EVIDENCE_RULES = `
 ЗУРГИЙН НОТОЛГОО:
+- Эхлээд үндсэн зурагт ажиглагдсан гэмтэл яг аль хэсэгт байгааг photo_part-д тэмдэглэ. Зөвшөөрөгдөх утгууд: leaf (навч), head (түрүү эсвэл үр), stem (иш), stem_base (ишний уг), root (үндэс), fruit (жимс), tuber (булцуу), bulb (сонгины булцуу), whole (бүтэн ургамал, хэсэг ялгарахгүй), unclear. Бүтэн ургамлын дотор тод харагдах гэмтсэн хэсгийг whole биш тухайн хэсгээр нь тэмдэглэ. Хэрэглэгчийн сонгосон хэсгийг зөвхөн санамж гэж үз; зурагт харагдахгүй хэсгийг харсан гэж бүү бич. Өвчин нэрлэхэд хүрэлцэхүйц ялгах шинжийг observation-д бич. Хэрэглэгчийн сонголт, зураг хоёр зөрвөл эсвэл өвчнийг ялгах тодорхой шинж байхгүй бол decision="needs_photo".
+- Хувь, талбайн хүндийн үнэлгээ, эмчилгээ, бэлдмэл, тун бүү гарга. Харагдах гэмтэлгүй бол decision="no_visible_symptoms" гэж тэмдэглэ; эрүүл гэдгийг баталсан мэт бүү тайлбарла.
 - Өвчин нэрлэхийн өмнө зурагт бодитоор харагдсан шинжийг үнэл. Зураг бүдэг, шинж дутуу, эсвэл боломжит оношуудыг ялгахгүй бол visual_evidence.decision="needs_photo". Тааж нэрлэх, эмчилгээ ба тун өгөхгүй.
 - Буудайн навчны бор зэв (Puccinia triticina): навч дээр жигд бус тархсан, тус тусдаа дугуйдуу улбар хүрэн төвгөр. Шар зэв (Puccinia striiformis): навчны судлыг дагасан, хэд хэдэн урт зэрэгцээ эгнээ. Өнгө дангаараа хангалтгүй. Хэдэн ойролцоо төвгөрийг урт эгнээ гэж бүү тооц. Залуу эсвэл хэсэгчлэн харагдсан навчнаас ялгах боломжгүй байж болно.
 - Буудайн гуалах нь ихэвчлэн цагаан, гурил мэт өнгөрөөр харагдана. Цагаан өнгөр, хуурай шар толбо эсвэл гялбааг зэвийн өргөгдсөн өнгөт төвгөр гэж бүү үз. rust_sign нь зурагт харагдсан шинжээр pigmented_pustules (өнгө бүхий тод төвгөр), white_powder (цагаан нунтаглаг өнгөр), эсвэл unclear байна. Зэвийн тод төвгөр байхгүй бол rust_candidate=uncertain эсвэл none; цагаан өнгөрөөс дангаар нь зэв бүү сэжиглэ.
@@ -12,9 +14,9 @@ export const VISUAL_EVIDENCE_RULES = `
 - Усан үзмийн навчны цагаан өнгөр дангаараа гуалах, хуурамч гуалалтыг ялгахгүй. Хуурамч гуалахад навчны дээд талын тосорхог шар толбо ба яг тэр хэсгийн ар талын хөвсгөр цагаан өнгөр нийцнэ. Гуалахад жигд бус нунтаглаг саарал-цагаан өнгөр нийцнэ. Нэг талын зурагт таахгүй, нэг навчны дээд ба ар талыг тусад нь хүс. Зураг үнэхээр ижил навчны хоёр тал бол grape_both_sides=true. grape_pattern нь grape_downy_matching_sides, grape_powdery_pattern, эсвэл unclear байна.
 - Сонгины харуу ба хүзүүвчийн илжрэлийг хар өнгөөр нь бүү ялга. Харуу: навч эсвэл махлаг хайрсан дээр нарийн, урт, хөө мэт хар судал тод харагдвал onion_pattern="smut_streaks". Харуу гэж нэрлэхийн тулд ижил сонгины бүтэн зураг болон тэр судлыг тод харуулсан ойрын зураг тусдаа байх хэрэгтэй. Үүнийг үнэхээр харж байвал onion_smut_two_views=true. Хүзүүвчийн илжрэл: ялзрал хүзүүнээс эхэлж хайрсны завсар тархсан нь тод бөгөөд саарал хөгц эсвэл бөөгнөрсөн хар мөхлөг харагдвал onion_pattern="neck_centered_rot". Зөвхөн харласан хүзүү, дан хар мөхлөг, эсвэл зургийн өнцгөөс болж гэмтэл хаанаас эхэлснийг ялгахгүй бол onion_pattern="unclear", decision="needs_photo". Сонгинод хамаарахгүй бол onion_pattern="not_applicable". Зурагт харагдаагүй шинж болон үүсгэгчийн зүйлийг баталж бичихгүй.
 - Төмсний борлосон, унжсан, хатсан навч дангаараа фитофтор эсвэл цагирган илжрэлийг ялгахгүй. Ижил навчны дээд ба ар талын тусдаа зурагт жигд бус усархаг толбо болон яг тухайн толбоны ар талын захын цагаан өнгөр хоёулаа бодитоор харагдвал potato_pattern="late_blight_leaf_pair". Булцууны огтлолын дамжуулах эд дагасан шаргал хүрэн цагираг харагдвал potato_pattern="tuber_vascular_ring" гэж тэмдэглэ. Эргэлзээтэй эсвэл ганц навчны зураг бол potato_pattern="unclear", decision="needs_photo". Өөр таримал, өөр өвчний хувьд potato_pattern="not_applicable". Шинж тэмдгээс үүсгэгчийн зүйлийг батлахгүй.
-- Дараах visual_evidence объектыг JSON-д заавал оруул. "decision" нь candidate эсвэл needs_photo; "wheat_rust_pattern" нь scattered, parallel_stripes, stem_ragged, unclear эсвэл not_applicable; "layout_visible" болон "stem_rust_two_views" нь JSON boolean; "rust_candidate" нь leaf_rust, stripe_rust, stem_rust, uncertain эсвэл none байна. Нэг л утга сонго.`;
+- Дараах visual_evidence объектыг JSON-д заавал оруул. "decision" нь candidate, no_visible_symptoms эсвэл needs_photo; "wheat_rust_pattern" нь scattered, parallel_stripes, stem_ragged, unclear эсвэл not_applicable; "layout_visible" болон "stem_rust_two_views" нь JSON boolean; "rust_candidate" нь leaf_rust, stripe_rust, stem_rust, uncertain эсвэл none байна. Нэг л утга сонго.`;
 
-export const VISUAL_EVIDENCE_SCHEMA = '{"decision":"candidate","wheat_rust_pattern":"not_applicable","layout_visible":false,"rust_candidate":"none","rust_sign":"unclear","stem_rust_two_views":false,"wheat_head_pattern":"not_applicable","wheat_head_two_views":false,"apple_surface":"not_applicable","apple_rot_two_views":false,"grape_both_sides":false,"grape_pattern":"unclear","onion_pattern":"not_applicable","onion_smut_two_views":false,"potato_pattern":"not_applicable","observation":""}';
+export const VISUAL_EVIDENCE_SCHEMA = '{"decision":"needs_photo","photo_part":"unclear","wheat_rust_pattern":"not_applicable","layout_visible":false,"rust_candidate":"none","rust_sign":"unclear","stem_rust_two_views":false,"wheat_head_pattern":"not_applicable","wheat_head_two_views":false,"apple_surface":"not_applicable","apple_rot_two_views":false,"grape_both_sides":false,"grape_pattern":"unclear","onion_pattern":"not_applicable","onion_smut_two_views":false,"potato_pattern":"not_applicable","observation":""}';
 
 export function normalizeDiagnosticType(type, pathogen) {
   // UMN Extension, Clubroot: https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/yard-and-garden-problems/clubroot
@@ -130,4 +132,64 @@ export function screenDiagnosis(prediction, crop, { distinctPhotos = 1 } = {}) {
     return { status: "needs_photo", rust: true };
   }
   return { status: "provisional", candidate: named, observation: evidence.observation.trim() };
+}
+
+
+export const PHOTO_PARTS = Object.freeze({
+  leaf:"Навч", head:"Түрүү эсвэл үр", stem:"Иш", stem_base:"Ишний уг",
+  root:"Үндэс", fruit:"Жимс", tuber:"Булцуу (төмс)", bulb:"Сонгины булцуу",
+  whole:"Бүтэн ургамал", unclear:"Сайн мэдэхгүй"
+});
+
+const photoLabels = Object.freeze({
+  leaf_rust:"Буудайн навчны бор зэв", stripe_rust:"Буудайн шар зэв",
+  wheat_stem_rust:"Буудайн ишний зэв", wheat_loose_smut:"Буудайн тоост харуу",
+  wheat_head_blight:"Буудайн түрүүний фузариоз", cucumber_powdery_mildew:"Хэмхийн гуалах",
+  apple_scab:"Алимны цахлай", apple_brown_rot:"Алимны хүрэн илжрэл",
+  grape_downy:"Усан үзмийн хуурамч гуалах", grape_powdery:"Усан үзмийн гуалах",
+  onion_smut:"Сонгины харуу", onion_neck_rot:"Сонгины хүзүүвчийн илжрэл",
+  potato_late_blight:"Төмсний фитофтор", potato_ring_rot:"Төмсний цагирган илжрэл"
+});
+
+const photoResult = (data) => ({pathogen:"",severity:null,confidence:0,treatment:"",prevention:"",details:"",...data});
+const followUpPhoto = (reason) => photoResult({
+  disease_name:reason.rust?"Зэв сэжигтэй, төрөл тодорхойгүй":"Зураг хангалтгүй, онош тодорхойгүй",
+  needsPhoto:true, followUp:reason.followUp,description:"",source:"needs_photo"
+});
+
+export function buildPhotoDiagnosis(prediction, crop, {part = "unclear", distinctPhotos = 1} = {}) {
+  if (!prediction || typeof prediction !== "object") return null;
+  const evidence = prediction.visual_evidence;
+  const seen = evidence?.photo_part;
+  const observation = typeof evidence?.observation === "string" ? evidence.observation.trim().slice(0,420) : "";
+  const concrete = Object.hasOwn(PHOTO_PARTS,seen) && seen !== "unclear" && seen !== "whole";
+  if (!Object.hasOwn(PHOTO_PARTS,seen) || seen === "unclear" ||
+      (part !== "unclear" && part !== "whole" && part !== seen)) {
+    return followUpPhoto({});
+  }
+  if (evidence.decision === "no_visible_symptoms") {
+    return followUpPhoto({}); // Lack of visible signs is not an all-clear.
+  }
+  const name = typeof prediction.disease_name === "string" ? prediction.disease_name.trim() : "";
+  const terms = (name + " " + String(prediction.pathogen ?? "")).toLowerCase();
+  const eyespot = (!crop || crop === "wheat" || crop === "barley" || crop === "rye") &&
+    /үндэсний\s+х[үу]з[үу][үу]вчийн\s+илжрэл|eyespot|pseudocercosporella\s+herpotrichoides|oculimacula/.test(terms);
+  const rootDisease = /үндэсний\s+илжрэл|root rot|crown rot/.test(terms);
+  if ((eyespot && seen !== "stem_base") || (rootDisease && !["root","stem_base"].includes(seen))) {
+    return followUpPhoto({followUp:part==="head"?"wheat_head_views":undefined});
+  }
+  const visual = screenDiagnosis(prediction,crop,{distinctPhotos});
+  if (visual.status === "needs_photo") return followUpPhoto(visual);
+  if (!name || !observation || !concrete || evidence.decision !== "candidate") return followUpPhoto({});
+  if (["wheat_loose_smut","wheat_head_blight"].includes(visual.candidate) && seen !== "head") {
+    return followUpPhoto({followUp:"wheat_head_views"});
+  }
+  if (["leaf_rust","stripe_rust"].includes(visual.candidate) && seen !== "leaf") return followUpPhoto({rust:true});
+  if (visual.candidate === "potato_ring_rot" && seen !== "tuber") return followUpPhoto({followUp:"potato_leaf_and_tuber"});
+  if (visual.candidate === "potato_late_blight" && seen !== "leaf") return followUpPhoto({followUp:"potato_leaf_and_tuber"});
+  const label = photoLabels[visual.candidate] ?? name.slice(0,100);
+  return photoResult({
+    disease_name:/сэжигтэй$/i.test(label)?label:label+" сэжигтэй",
+    description:visual.observation || observation,provisional:true,source:"ai"
+  });
 }
