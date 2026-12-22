@@ -153,6 +153,26 @@ test("upstream OpenAI authentication errors do not sign out PlantAI users", asyn
   assert.ok(!JSON.stringify(r.body).includes("provider diagnostic"));
   assert.equal(calls.length,1);
 });
+
+test("OpenAI 429 distinguishes spend limits, quota and rate; does not guess for unknown cases", async () => {
+  setPilot();
+  const headers=await bearer();
+  for (const [error, expected] of [
+    [{code:"project_spend_limit_exceeded",type:"insufficient_quota"},/төслийн зарцуулалтын/],
+    [{code:"api_key_spend_limit_exceeded"},/түлхүүрийн зарцуулалтын/],
+    [{code:"organization_usage_limit_exceeded"},/байгууллагын ашиглалтын/],
+    [{type:"insufficient_quota"},/үлдэгдэл/],
+    [{code:"rate_limit_exceeded"},/давтамжийн/],
+    [{},/429/],
+  ]) {
+    upstream={status:429,body:{error:{...error,message:"not a client message"}}};
+    const r=await call({headers,body:goodBody()});
+    assert.equal(r.statusCode,503);
+    assert.match(r.body.error,expected);
+    assert.ok(!JSON.stringify(r.body).includes("not a client message"));
+  }
+  assert.equal(calls.length,6);
+});
 afterEach(() => { globalThis.fetch = realFetch; });
 
 test("OPTIONS preflight: 200, origin-г буцаана, credentials зөвшөөрнө", async () => {
