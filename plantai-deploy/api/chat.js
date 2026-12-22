@@ -18,6 +18,22 @@ function openAIPreview() {
     process.env.VERCEL_GIT_COMMIT_REF === OPENAI_PILOT_BRANCH;
 }
 
+function isDiseasePhoto(body) {
+  const instructions = Array.isArray(body.system)
+    ? body.system.map(block => block.text).join("\n")
+    : body.system;
+  return instructions?.startsWith(DISEASE_PHOTO_PROMPT) &&
+    body.messages.some(m => Array.isArray(m.content) && m.content.some(block => block.type === "image"));
+}
+
+// Only the validated disease-photo workflow changes provider in Production.
+// Text chat, soil, weed and insect features keep their existing provider.
+function useOpenAIFor(body) {
+  return openAIPreview() ||
+    (process.env.VERCEL_ENV === "production" && Boolean(process.env.OPENAI_API_KEY?.trim()) && isDiseasePhoto(body));
+}
+
+
 export const ALLOWED_MODELS = ["claude-sonnet-5"]; // src/PlantAI.jsx-д ашиглаж буй загвар
 export const MAX_TOKENS_CAP = 3000;
 const DEFAULT_MAX_TOKENS = 1500;
@@ -104,7 +120,7 @@ function buildOpenAIBody(body) {
   const hasImage = body.messages.some(m => Array.isArray(m.content) && m.content.some(b => b.type === "image"));
   // This branch can be reached only on the authenticated OpenAI Preview.
   // Fixed comparison model for plant disease photos; other tools are unchanged.
-  const diseasePhoto = process.env.PLANTAI_BENCH_VISION === "gpt-5.4-mini" && hasImage && instructions?.startsWith(DISEASE_PHOTO_PROMPT);
+  const diseasePhoto = openAIPreview() && process.env.PLANTAI_BENCH_VISION === "gpt-5.4-mini" && isDiseasePhoto(body);
   const input = body.messages.map(m => {
     if (typeof m.content === "string") return { role: m.role, content: m.content };
     if (m.role === "assistant") {
@@ -228,22 +244,21 @@ export default async function handler(req, res) {
   if (req.method === "OPTIONS") return res.status(200).end();
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
 
-  const useOpenAI = openAIPreview();
-  const apiKey = useOpenAI ? process.env.OPENAI_API_KEY : process.env.ANTHROPIC_API_KEY;
   const secret = process.env.JWT_SECRET;
   if (!secret) return res.status(500).json({ error: "Сервер тохиргоо дутуу (JWT_SECRET)" });
 
   const email = await getSessionEmail(req, secret);
   if (!email) return res.status(401).json({ error: "Нэвтрээгүй байна. Дахин нэвтэрнэ үү.", code: "auth_required" });
-  if (!apiKey?.trim()) return useOpenAI ? pilotError(res, "ai_key_missing")
-    : res.status(500).json({ error: "API key тохируулаагүй байна" });
-
   let input = req.body;
   if (typeof input === "string") {
     try { input = JSON.parse(input); } catch { input = null; }
   }
   const { body, error } = buildAnthropicBody(input);
   if (error) return res.status(400).json({ error, code: "bad_request" });
+  const useOpenAI = useOpenAIFor(body);
+  const apiKey = useOpenAI ? process.env.OPENAI_API_KEY : process.env.ANTHROPIC_API_KEY;
+  if (!apiKey?.trim()) return useOpenAI ? pilotError(res, "ai_key_missing")
+    : res.status(500).json({ error: "API key тохируулаагүй байна" });
   const pilotBody = useOpenAI ? buildOpenAIBody(body) : null;
   if (useOpenAI && !pilotBody) return res.status(400).json({ error: "messages буруу байна", code: "bad_request" });
 
@@ -271,7 +286,7 @@ export default async function handler(req, res) {
         const failure = await response.json().catch(() => null);
         const [kind, detail] = safeOpenAIFailure(response.status, failure?.error);
         // Do not log raw messages: these can contain credential or input fragments.
-        console.warn("PlantAI OpenAI Preview error", response.status, kind);
+        console.warn("PlantAI OpenAI error", response.status, kind);
         return pilotError(res, "ai_provider_unavailable", detail);
       }
       const result = readOpenAIResult(await response.json(), !!pilotBody.text, pilotBody.model);
@@ -279,7 +294,7 @@ export default async function handler(req, res) {
       return result ? res.status(200).json(result) : pilotError(res, "ai_invalid_response");
     } catch {
       if (!response) refundQuota(email);
-      console.warn("PlantAI OpenAI Preview transport or response decoding error");
+      console.warn("PlantAI OpenAI transport or response decoding error");
       return pilotError(res);
     }
   }
