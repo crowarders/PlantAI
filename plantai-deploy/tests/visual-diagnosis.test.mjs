@@ -193,3 +193,19 @@ test("missing evidence and healthy-looking images cannot become a definite diagn
   assert.equal(buildPhotoDiagnosis({disease_name:"Эрүүл",visual_evidence:{decision:"no_visible_symptoms",photo_part:"leaf",observation:"Шинж харагдахгүй."}},"wheat").needsPhoto,true);
   assert.equal(buildPhotoDiagnosis(null,"wheat"),null);
 });
+
+test("confirmed wheat part and structured visible signs can suggest a disease without a guessed label",()=>{
+  const b={disease_name:"",pathogen:"",visual_evidence:{
+    decision:"candidate",photo_part:"leaf",observation:"Тус тусдаа тархсан улбар хүрэн төвгөр.",
+    layout_visible:true,rust_sign:"pigmented_pustules",wheat_rust_pattern:"scattered",rust_candidate:"none"
+  }};
+  const byPart=(p)=>buildPhotoDiagnosis(p,"wheat",{part:"leaf"});
+  assert.equal(byPart(b).disease_name,"Буудайн навчны бор зэв сэжигтэй");
+  assert.equal(byPart({...b,disease_name:"Шар зэв"}).needsPhoto,true);
+  assert.equal(byPart({...b,visual_evidence:{...b.visual_evidence,rust_sign:"white_powder"}}).needsPhoto,true);
+  assert.equal(byPart({...b,visual_evidence:{...b.visual_evidence,decision:"needs_photo"}}).needsPhoto,true);
+  assert.equal(byPart({...b,visual_evidence:{...b.visual_evidence,rust_candidate:"stripe_rust"}}).needsPhoto,true);
+  assert.equal(buildPhotoDiagnosis(b,"wheat",{part:"unclear"}).needsPhoto,true);
+  const smut={...b,visual_evidence:{decision:"candidate",photo_part:"head",observation:"Үрийн оронд ил хар нунтаглаг бөөгнөрөл.",wheat_head_pattern:"exposed_black_spore_mass",rust_candidate:"none"}};
+  assert.equal(buildPhotoDiagnosis(smut,"wheat",{part:"head"}).disease_name,"Буудайн тоост харуу сэжигтэй");
+});
