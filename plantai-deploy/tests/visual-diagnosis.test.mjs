@@ -158,6 +158,7 @@ test("only exposed spore masses support a provisional wheat loose-smut label", (
   const report = {decision:"candidate",wheat_head_pattern:"exposed_black_spore_mass",observation:"Үрийн оронд хар нунтаглаг бөөгнөрөл."};
   assert.equal(check(smut,report).candidate,"wheat_loose_smut");
   assert.equal(check(smut,{...report,wheat_head_pattern:"unclear"}).status,"needs_photo");
+  assert.equal(check({disease_name:"Түрүүний харуу"},{...report,wheat_head_pattern:"unclear"}).status,"needs_photo");
   assert.equal(check({disease_name:"Битүү харуу",pathogen:"Tilletia caries"},report).status,"unchanged");
   assert.equal(screenDiagnosis({disease_name:"Фузариоз",pathogen:"Fusarium spp."},"wheat").status,"unchanged");
 });
@@ -208,4 +209,43 @@ test("confirmed wheat part and structured visible signs can suggest a disease wi
   assert.equal(buildPhotoDiagnosis(b,"wheat",{part:"unclear"}).needsPhoto,true);
   const smut={...b,visual_evidence:{decision:"candidate",photo_part:"head",observation:"Үрийн оронд ил хар нунтаглаг бөөгнөрөл.",wheat_head_pattern:"exposed_black_spore_mass",rust_candidate:"none"}};
   assert.equal(buildPhotoDiagnosis(smut,"wheat",{part:"head"}).disease_name,"Буудайн тоост харуу сэжигтэй");
+  assert.equal(buildPhotoDiagnosis(smut,"wheat").disease_name,"Буудайн тоост харуу сэжигтэй");
+  assert.equal(buildPhotoDiagnosis(smut,"wheat",{part:"leaf"}).needsPhoto,true);
+});
+
+test("dark material inside retained glumes explains uncertainty instead of returning loose smut",()=>{
+  const prediction={disease_name:"Тоост харуу",pathogen:"Ustilago tritici",treatment:"Unverified dose",
+    visual_evidence:{decision:"needs_photo",photo_part:"head",wheat_head_pattern:"dark_material_inside_glumes",
+      observation:"Хэвээр байгаа хайрсны завсар хар хэсэг байна."}};
+  for(const decision of ["needs_photo","candidate"]){
+    const p={...prediction,visual_evidence:{...prediction.visual_evidence,decision}};
+    const result=buildPhotoDiagnosis(p,"wheat");
+    assert.equal(result.disease_name,"Түрүүний хайрсны завсар харласан байна");
+    assert.equal(result.followUp,"wheat_glume_detail");
+    assert.equal(result.needsPhoto,true);
+    assert.equal(result.treatment,"");
+    assert.match(result.why,/тоост харууны сонгодог шинж биш/);
+    assert.match(result.nextPhoto,/Ижил зургийг дахин оруулах шаардлагагүй/);
+  }
+  const other=buildPhotoDiagnosis(prediction,"barley");
+  assert.notEqual(other.followUp,"wheat_glume_detail");
+  const unclear=buildPhotoDiagnosis({...prediction,visual_evidence:{...prediction.visual_evidence,wheat_head_pattern:"unclear"}},"wheat");
+  assert.equal(unclear.followUp,"wheat_head_views");
+  assert.equal(unclear.description,prediction.visual_evidence.observation);
+});
+
+test("photo follow-ups explain the reason and offer an actionable next step",()=>{
+  const sample={disease_name:"",visual_evidence:{decision:"needs_photo",photo_part:"leaf",
+    observation:"Навч дээр тархсан цайвар толбо."}};
+  const generic=buildPhotoDiagnosis(sample,"wheat");
+  assert.equal(generic.description,sample.visual_evidence.observation);
+  assert.match(generic.why,/ялгах шинж/);
+  assert.match(generic.nextPhoto,/гэмтсэн хэсгийг/i);
+  const mismatch=buildPhotoDiagnosis(sample,"wheat",{part:"head"});
+  assert.equal(mismatch.followUp,"part_mismatch");
+  assert.equal(mismatch.description,"");
+  assert.match(mismatch.nextPhoto,/одоогийн зургаараа/);
+  const clear=buildPhotoDiagnosis({...sample,visual_evidence:{...sample.visual_evidence,decision:"no_visible_symptoms"}},"wheat");
+  assert.match(clear.why,/эрүүл гэсэн баталгаа биш/);
+  assert.equal(clear.description,"");
 });
