@@ -4,6 +4,7 @@ import { isNative, api, setToken, openExternal, API_BASE } from "./platform.js";
 import { compressImage, makeThumb, prepareDiagnosisImage } from "./image.js";
 import { WEED_DB, CONTROL_GUIDE, isGrassWeed, isParasiticWeed } from "./weedData.js";
 import { PEST_DB } from "./pestData.js";
+import { buildPhotoDiagnosis, PHOTO_PARTS, VISUAL_EVIDENCE_RULES, VISUAL_EVIDENCE_SCHEMA } from "./visual-diagnosis.js";
 
 const DB = {
   wheat:{name:"Буудай",icon:"🌾",diseases:[
@@ -14,7 +15,7 @@ const DB = {
     {name:"Тоост харуу",pathogen:"Ustilago tritici",type:"fungal",symptoms:"Түрүү бүхэлдээ хар тоосорхог спор болж зөвхөн гол иш үлдэнэ.",treatment:"Системийн фунгицидээр үрийг боловсруулах",severity:"high"},
     {name:"Хатуу харуу",pathogen:"Tilletia tritici",type:"fungal",symptoms:"Өвчтэй түрүү 5-10 см богино, хайрс дэрдийсэн, цэнхэр туяатай тод хар ногоон.",treatment:"Үрийн ариутгал, тэсвэртэй сорт",severity:"high"},
     {name:"Ишний зэв",pathogen:"Puccinia graminis",type:"fungal",symptoms:"Иш, навчны углуурга дээр том хүрэн/хар төвгөр.",treatment:"Тэсвэртэй сорт, фунгицид",severity:"high"},
-    {name:"Шар зэв",pathogen:"Puccinia glumarum",type:"fungal",symptoms:"Навчин дээр эгнээгээр байрласан жижиг шар төвгөрүүд.",treatment:"Тэсвэртэй сорт, эрт илрүүлэх",severity:"medium"},
+    {name:"Шар зэв",pathogen:"Puccinia striiformis",type:"fungal",symptoms:"Навчин дээр эгнээгээр байрласан жижиг шар төвгөрүүд.",treatment:"Тэсвэртэй сорт, эрт илрүүлэх",severity:"medium"},
     {name:"Үетний гуалах",pathogen:"Blumeria graminis",type:"fungal",symptoms:"Навч, иш, углуургад цагаан хөвсгөр өнгөр үүсч, хожим саарал болж хар цэгтэй (клейстотеци) болно. Амьсгалах гадаргууг багасгаж, бутлалт муудна.",treatment:"Тэсвэртэй сорт тарих, агротехникийн цогцолбор арга хэмжээ, фунгицид заавраар",severity:"medium"},
     {name:"Үндэсний хузуувчийн илжрэл",pathogen:"Pseudocercosporella herpotrichoides",type:"fungal",symptoms:"Ишний угт хүрэн 'нүдэн' хэлбэрийн толбо (eyespot) үүсч, дотор нь хар мөөгөнцрийн эд агуулна. Ургамал хялран уначихдаг, ургац буурна.",treatment:"Тэсвэртэй сортын том фракцын үр сонгох, ЭТС мөрдөх, үрийг Скарлет/Тебу-60-оор ариутгах",severity:"medium"},
     {name:"Давжаа харуу",pathogen:"Tilletia controversa",type:"fungal",symptoms:"Халдвартай ургамал эрүүл ургамлаас 1.5-4 дахин богино, олон иш (50 хүртэл) үүснэ. Түрүү нягт, богино, дотор нь тоосорхог хар спор (телиоспор)-оор дүүрнэ.",treatment:"Олон талбайт ЭТС мөрдөх, том фракцын эрүүл үрээр тарих, системийн фунгицидээр үр ариутгах",severity:"high"},
@@ -42,7 +43,7 @@ const DB = {
   ]},
   cabbage:{name:"Байцаа",icon:"🥬",diseases:[
     {name:"Хар хөл",pathogen:"Olpidium brassicae",type:"fungal",symptoms:"Үрслэгийн иш нарийсан харлаж тахийна. Ургамал үхнэ.",treatment:"Хөрс сэлгэх, шигүү тарихгүй, усалгааг зохицуулах",severity:"high"},
-    {name:"Гүвдрүү",pathogen:"Plasmodiophora brassicae",type:"fungal",symptoms:"Навч цайвар ногоон шар. Үндэс дээр ур гүвдрүү.",treatment:"Шохойлох (pH 7.2+), 7 жилийн сэлгэх тариалалт",severity:"critical"},
+    {name:"Гүвдрүү",pathogen:"Plasmodiophora brassicae",type:"protist",symptoms:"Навч цайвар ногоон шар. Үндэс дээр ур гүвдрүү.",treatment:"Шохойлох (pH 7.2+), 7 жилийн сэлгэх тариалалт",severity:"critical"},
     {name:"Саарал илжрэл",pathogen:"Botrytis cinerea",type:"fungal",symptoms:"Хадгалалтын үед навч нялцайн ялзарч саарал хөгцөөр хучигдана.",treatment:"2-3 хамгаалалтын навчтай хадгалах, агуулахыг гэрэлтүүлэх",severity:"medium"},
     {name:"Судлын бактериоз",pathogen:"Xanthomonas campestris",type:"bacterial",symptoms:"Навчны захаас шарлаж хатна. Судлууд харласан.",treatment:"Эрүүл үрийн материал, дулаан усаар үрийг боловсруулах",severity:"high"},
     {name:"Салслаг бактериоз",pathogen:"Erwinia carotovora",type:"bacterial",symptoms:"Навчинд бор усархаг толбууд. Толгой дотроосоо илжирнэ.",treatment:"Хортонтой тэмцэх, механик гэмтлээс хамгаалах",severity:"high"},
@@ -75,7 +76,7 @@ const DB = {
     {name:"Оройн илжрэл",pathogen:"Кальцын дутагдал",type:"abiotic",symptoms:"Жимсний оройд бараан усархаг толбо.",treatment:"Кальцын бордоо, жигд усалгаа",severity:"medium"},
   ]},
   cucumber:{name:"Хэмх",icon:"🥒",diseases:[
-    {name:"Гуалах",pathogen:"Erysiphe communis",type:"fungal",symptoms:"Доод навчнуудад цагаан саарал өнгөр. Навч ишийг бүрхэнэ.",treatment:"Фунгицид (хүхэр), агааржуулалт, тэсвэртэй сорт",severity:"medium"},
+    {name:"Гуалах",pathogen:"Гуалах үүсгэгч мөөгөнцөр (зурагнаас зүйл ялгахгүй)",type:"fungal",symptoms:"Доод навчнуудад цагаан саарал өнгөр. Навч ишийг бүрхэнэ.",treatment:"Фунгицид (хүхэр), агааржуулалт, тэсвэртэй сорт",severity:"medium"},
     {name:"Аскохитоз",pathogen:"Ascochyta cucumis",type:"fungal",symptoms:"Навчинд том хүрэн бор толбо. Иш ялзарч хагарна.",treatment:"Хүлэмжийн ариутгал, фунгицид, агааржуулалт",severity:"high"},
     {name:"Бактерийн толбожилт",pathogen:"Pseudomonas syringae pv. lachrymans",type:"bacterial",symptoms:"Навчны судлын дагуу өнцөг хэлбэрийн толбууд.",treatment:"Эрүүл үрийн материал, хүлэмжийг агааржуулах",severity:"critical"},
   ]},
@@ -105,7 +106,7 @@ const DB = {
   rapeseed:{name:"Рапс",icon:"🌻",diseases:[
     {name:"Хар хөлт өвчин",pathogen:"Leptosphaeria maculans",type:"fungal",symptoms:"Навчинд саарал бөөрөнхий толбо, дотор нь хар пикниди. Ишний суурьт бараан хомхойлт үүсэж ургамал хялрана. Ишний хөндлөн огтлолд хар эдийн гэмтэл. Хүнд үед ургамал унаж ургац алдагдана.",treatment:"Фунгицид: Azoxystrobin, Pyraclostrobin. Үрийн боловсруулалт: Thiram, Carbendazim. Propiconazole 25 EC (0.05%) навчны шүршлэг. Эхний шинж тэмдэг дээр фунгицид хэрэглэх.",severity:"high"},
     {name:"Склеротиниа ишний ялзрал",pathogen:"Sclerotinia sclerotiorum",type:"fungal",symptoms:"Ишинд усархаг толбо үүсч цайвар цагаан болж хатна. Цагаан хөвөнлөг мицели ишийг бүрнэ. Ишний дотор ба гадна талд хар склеротий бий болно. Ургамал гэнэт хялраж үхнэ. Цэцэглэлтийн үеэр халдвар тохиолдно.",treatment:"Фунгицид: Boscalid (Endura) цэцэглэлтийн 20-50% үед. Fluazinam, Iprodione фунгицидүүд. Vertisan (Penthiopyrad) 16-20 fl oz/A. Халдварлагдсан ургамлыг устгах.",severity:"high"},
-    {name:"Булчирхайт үндэсний өвчин",pathogen:"Plasmodiophora brassicae",type:"fungal",symptoms:"Үндэс хавагнаж булчирхай хэлбэрийн хавдар үүснэ. Ургамал шарлаж хялрана, ус шимж чадахгүй. Хөрсөнд 20 жил амьдрах спорууд.",treatment:"Шохойлох: хөрсний pH 7.0+ болгох. Кальцийн цианамид. Үрийн боловсруулалт: Azoxystrobin, Fludioxonil. Био хяналт: Didymella macrostoma.",severity:"high"},
+    {name:"Булчирхайт үндэсний өвчин",pathogen:"Plasmodiophora brassicae",type:"protist",symptoms:"Үндэс хавагнаж булчирхай хэлбэрийн хавдар үүснэ. Ургамал шарлаж хялрана, ус шимж чадахгүй. Хөрсөнд 20 жил амьдрах спорууд.",treatment:"Шохойлох: хөрсний pH 7.0+ болгох. Кальцийн цианамид. Үрийн боловсруулалт: Azoxystrobin, Fludioxonil. Био хяналт: Didymella macrostoma.",severity:"high"},
     {name:"Альтернари хар толбот өвчин",pathogen:"Alternaria brassicae",type:"fungal",symptoms:"Навчинд бараан саарал бөөрөнхий толбо, дотор нь давхар цагираг. Ишинд ба үр тарианд хар толбо. Буурцагууд хатаж хагарна. Боловсорсон үед хамгийн их халдварлагдана.",treatment:"Mancozeb (Dithane M-45) 0.2% шүршлэг. Trifloxystrobin + Tebuconazole (Nativo). Difenoconazole (Score 25 EC). Iprodione + Carbendazim хослол.",severity:"medium"},
     {name:"Хуурамч хөгц",pathogen:"Hyaloperonospora parasitica",type:"fungal",symptoms:"Навчны доод талд цагаан хөвөнлөг өсөлт. Дээд талд шар толбо. Навч хатаж унана. Чийглэг дулаан нөхцөлд хурдан тархана.",treatment:"Үрийн боловсруулалт: Metalaxyl (Apron 35 SD) 6г/кг үр. Ridomil MZ (0.2%) 45-50 хоногтой үед. Mancozeb (0.2%) 60-65 хоногтой үед. Fosetyl-Al фунгицид.",severity:"medium"},
     {name:"Цагаан зэв",pathogen:"Albugo candida",type:"fungal",symptoms:"Навчны доод талд цагаан цэврүү хэлбэрийн толбо. Дээд талд шар-ногоон толбо. Цэцэглэлтийн эрхтэнд гажуудал (staghead). Ишинд хавагнал.",treatment:"Ridomil MZ (Metalaxyl + Mancozeb) 0.2%. Carbendazim 50% WP + Mancozeb M-45 үрийн боловсруулалт. Propiconazole 25 EC (0.05-0.1%). Зэс агуулсан фунгицид.",severity:"medium"},
@@ -295,10 +296,17 @@ export default function PlantAI(){
   const [err,setErr]=useState("");
   const [tab,setTab]=useState("diagnose");
   const [crop,setCrop]=useState("");
+  const [photoPart,setPhotoPart]=useState("unclear");
   const [img,setImg]=useState(null);
   const [imagePending,setImagePending]=useState(false);
   const [imageError,setImageError]=useState("");
+  const [diagnosisError,setDiagnosisError]=useState("");
   const imageSelection=useRef(0);
+  const [extraImg,setExtraImg]=useState(null);
+  const [extraPhotoPending,setExtraPhotoPending]=useState(false);
+  const [extraPhotoError,setExtraPhotoError]=useState("");
+  const extraSelection=useRef(0);
+  const extraRef=useRef(null);
   const [loading,setLoading]=useState(false);
   const [result,setResult]=useState(null);
   const [hist,setHist]=useState(loadHist);
@@ -364,7 +372,7 @@ export default function PlantAI(){
   const isPrem=user?.tier==="premium"||user?.tier==="vip";
   const isVip=user?.tier==="vip";
   const sevMap={low:{bg:"#052e16",c:"#4ade80",l:"Бага"},medium:{bg:"#422006",c:"#fbbf24",l:"Дунд"},high:{bg:"#431407",c:"#f97316",l:"Өндөр"},critical:{bg:"#450a0a",c:"#ef4444",l:"Маш өндөр"}};
-  const typeL={fungal:"🍄 Мөөгөнцөр",bacterial:"🦠 Бактер",viral:"🧬 Вирус",abiotic:"🌡 Халдваргүй",complex:"⚠ Холимог"};
+  const typeL={fungal:"🍄 Мөөгөнцөр",bacterial:"🦠 Бактер",viral:"🧬 Вирус",protist:"Протист",abiotic:"🌡 Халдваргүй",complex:"⚠ Холимог"};
   const allD=Object.entries(DB).flatMap(([k,c])=>c.diseases.map(d=>({...d,crop:c.name,icon:c.icon,cropKey:k})));
 
   const login=async()=>{
@@ -397,16 +405,18 @@ export default function PlantAI(){
     setToken(null);setUser(null);setResult(null);setHist([]);setModal(null);
   };
 
-  /* /api/chat-ийн 401 (нэвтрэлт дууссан) эсвэл 429 (өдрийн хязгаар) — дахин
-     оролдох утгагүй. Хэрэглэгчид харуулах мессежийг буцаана, бусад үед null. */
+  /* Нэвтрэлт, өдрийн хязгаар, AI үлдэгдлийн алдааг дахин оролдохгүй.
+     Хэрэглэгчид харуулах мессежийг буцаана, бусад үед null. */
   const aiBlocked=async(resp)=>{
     if(resp.status===401){
       setToken(null);setUser(null);setModal("login");
       return "Нэвтрэлтийн хугацаа дууссан байна. Дахин нэвтэрнэ үү.";
     }
-    if(resp.status===429){
+    if(resp.status===429||resp.status===503){
       const j=await resp.clone().json().catch(()=>null);
-      if(j?.code==="daily_limit")return j.error||"Өнөөдрийн AI хүсэлтийн хязгаар дууслаа. Маргааш дахин оролдоно уу.";
+      if(resp.status===429&&j?.code==="daily_limit")return j.error||"Өнөөдрийн AI хүсэлтийн хязгаар дууслаа. Маргааш дахин оролдоно уу.";
+      if(resp.status===503&&j?.code==="ai_credits_unavailable")return j.error||"AI үйлчилгээ түр боломжгүй байна. Дараа дахин оролдоно уу.";
+      if(resp.status===503&&["ai_key_missing","ai_provider_unavailable","ai_invalid_response"].includes(j?.code))return j.error||"AI үйлчилгээ түр боломжгүй байна.";
     }
     return null;
   };
@@ -538,11 +548,11 @@ export default function PlantAI(){
         if(blocked){fallback=blocked;break;}
         if(!resp.ok){fallback="Сервер алдаа: "+resp.status;continue;}
         const data=await resp.json();
-        if(data.error){fallback=data.error.message||"API алдаа";continue;}
+        if(data.error){fallback="Оношилгооны үйлчилгээ түр ажиллахгүй байна.";break;}
         const text=(data.content||[]).map(c=>c.text||"").join("");
         if(!text){fallback="Хоосон хариулт";continue;}
         parsed=safeJSON(text);
-        if(!parsed)fallback=text.slice(0,300);
+        if(!parsed)fallback="AI-ийн хариуг уншиж чадсангүй. Дахин оролдоно уу.";
       }catch(e){fallback="Холболтын алдаа: "+(e.message||"Интернэт шалгана уу");}
     }
     setSoilProgress("");
@@ -595,11 +605,11 @@ export default function PlantAI(){
         if(blocked){fallback=blocked;break;}
         if(!resp.ok){fallback="Сервер алдаа: "+resp.status;continue;}
         const data=await resp.json();
-        if(data.error){fallback=data.error.message||"API алдаа";continue;}
+        if(data.error){fallback="Оношилгооны үйлчилгээ түр ажиллахгүй байна.";break;}
         const text=(data.content||[]).map(c=>c.text||"").join("");
         if(!text){fallback="Хоосон хариулт";continue;}
         parsed=safeJSON(text);
-        if(!parsed)fallback=text.slice(0,300);
+        if(!parsed)fallback="AI-ийн хариуг уншиж чадсангүй. Дахин оролдоно уу.";
       }catch(e){fallback="Холболтын алдаа: "+(e.message||"Интернэт шалгана уу");}
     }
     setWeedProgress("");
@@ -645,11 +655,11 @@ export default function PlantAI(){
         if(blocked){fallback=blocked;break;}
         if(!resp.ok){fallback="Сервер алдаа: "+resp.status;continue;}
         const data=await resp.json();
-        if(data.error){fallback=data.error.message||"API алдаа";continue;}
+        if(data.error){fallback="Оношилгооны үйлчилгээ түр ажиллахгүй байна.";break;}
         const text=(data.content||[]).map(c=>c.text||"").join("");
         if(!text){fallback="Хоосон хариулт";continue;}
         parsed=safeJSON(text);
-        if(!parsed)fallback=text.slice(0,300);
+        if(!parsed)fallback="AI-ийн хариуг уншиж чадсангүй. Дахин оролдоно уу.";
       }catch(e){fallback="Холболтын алдаа: "+(e.message||"Интернэт шалгана уу");}
     }
     setPestProgress("");
@@ -664,7 +674,11 @@ export default function PlantAI(){
     setPestLoading(false);
   };
 
-  const resetDiag=()=>{imageSelection.current++;setImagePending(false);setImageError("");setCrop("");setImg(null);setResult(null);if(fRef.current)fRef.current.value="";};
+  const clearExtraPhoto=()=>{
+    extraSelection.current++;setExtraImg(null);setExtraPhotoPending(false);setExtraPhotoError("");
+    if(extraRef.current)extraRef.current.value="";
+  };
+  const resetDiag=()=>{clearExtraPhoto();imageSelection.current++;setImagePending(false);setImageError("");setDiagnosisError("");setCrop("");setPhotoPart("unclear");setImg(null);setResult(null);if(fRef.current)fRef.current.value="";};
 
   /* ═══ TEXT FORMATTER — numbered lists, bullets, paragraphs ═══ */
   const Fmt=({text,color})=>{
@@ -709,8 +723,9 @@ export default function PlantAI(){
 
   const handleImage=async(file)=>{
     if(!file)return;
+    clearExtraPhoto();
     const selection=++imageSelection.current;
-    setImagePending(true);setImageError("");setImg(null);setResult(null);
+    setImagePending(true);setImageError("");setDiagnosisError("");setPhotoPart("unclear");setImg(null);setResult(null);
     try{
       const prepared=await prepareDiagnosisImage(file);
       if(selection===imageSelection.current)setImg(prepared);
@@ -718,6 +733,21 @@ export default function PlantAI(){
       if(selection===imageSelection.current)setImageError(error.message);
     }finally{
       if(selection===imageSelection.current)setImagePending(false);
+    }
+  };
+
+  const handleExtraImage=async(file)=>{
+    if(!file)return;
+    const selection=++extraSelection.current;
+    setExtraPhotoPending(true);setExtraPhotoError("");setExtraImg(null);
+    try{
+      // Together with the primary photo, the encoded images are at most 3.6 MB.
+      const prepared=await prepareDiagnosisImage(file,1_100_000);
+      if(selection===extraSelection.current)setExtraImg(prepared);
+    }catch(error){
+      if(selection===extraSelection.current)setExtraPhotoError(error.message);
+    }finally{
+      if(selection===extraSelection.current)setExtraPhotoPending(false);
     }
   };
 
@@ -745,79 +775,39 @@ export default function PlantAI(){
     return null;
   };
 
-  /* Find best matching disease from DB for fallback */
-  const findDBMatch=(cropKey, diseaseName)=>{
-    const search=(diseaseName||"").toLowerCase();
-    let candidates=[];
-    if(cropKey&&DB[cropKey])candidates=DB[cropKey].diseases;
-    else candidates=Object.values(DB).flatMap(c=>c.diseases);
-    return candidates.find(d=>search.includes(d.name.toLowerCase())||d.name.toLowerCase().includes(search))||null;
-  };
-
   /* ═══ DIAGNOSE ═══ */
   const [progress,setProgress]=useState("");
   const diagnose=async()=>{
-    if(!img)return;
+    if(!img||loading||extraPhotoPending)return;
     if(!user)return setModal("login");
-    setLoading(true);setResult(null);setProgress("Зургийг бэлдэж байна...");
+    setLoading(true);setResult(null);setDiagnosisError("");setProgress("Зургийг бэлдэж байна...");
 
-    // Build comprehensive DB context
-    let dbCtx="\n\n===== УРГАМЛЫН ӨВЧНИЙ МЭДЛЭГИЙН САН =====\n";
-    if(crop&&DB[crop]){
-      dbCtx+="["+DB[crop].name+" таримлын бүх мэдэгдэж буй өвчнүүд]\n";
-      DB[crop].diseases.forEach((d,i)=>{
-        dbCtx+=(i+1)+". "+d.name+"\n   Үүсгэгч: "+d.pathogen+"\n   Төрөл: "+d.type+" | Хүндийн зэрэг: "+d.severity+
-          "\n   Шинж тэмдэг: "+d.symptoms+"\n   Эмчилгээ: "+d.treatment+"\n\n";
-      });
-    }else{
-      Object.entries(DB).forEach(([k,c])=>{
-        dbCtx+="["+c.icon+" "+c.name+"]\n";
-        c.diseases.forEach(d=>{
-          dbCtx+="• "+d.name+" ("+d.pathogen+") ["+d.type+"]: "+d.symptoms+" → "+d.treatment+"\n";
-        });
-        dbCtx+="\n";
-      });
-    }
-
-    const tierNote=isVip
-      ?"\n\n[VIP ГОРИМ] Маш нарийвчилсан мэргэжлийн хариулт өгнө:\n- Микроскопийн шинжилгээний зөвлөмж\n- Биологийн хяналтын арга\n- Дифференциал оношлогоо (ижил шинж тэмдэгтэй бусад өвчнөөс ялгах)\n- Монгол орны уур амьсгалд тусгай зөвлөмж"
-      :isPrem?"\n\n[PREMIUM ГОРИМ] Дэлгэрэнгүй хариулт: дифференциал оношлогоо, нарийвчилсан зөвлөмж оруул."
-      :"";
-
-    const systemMsg=`Чи Монголын ургамлын өвчний оношлогооны мэргэжилтэн AI. Чиний гол зорилго: хэрэглэгчийн оруулсан зургийг нягтлан шинжилж, ургамлын өвчнийг оношилж, эмчлэх арга болон урьдчилан сэргийлэх аргыг ТУСДАА, ДЭЛГЭРЭНГҮЙ бичих юм.
-
-ЧУХАЛ ДҮРМҮҮД:
-1. Зөвхөн нэг JSON объект хариулна — тайлбар, markdown, код блок БИЧИХГҮЙ
-2. JSON-ий өмнө ба хойно ямар ч текст байхгүй
-3. treatment болон prevention талбаруудыг ЗААВАЛ бөглөнө — хоосон байж БОЛОХГҮЙ
-4. Бүх текст Монгол хэлээр байна`;
-
-    const userMsg=`Дээрх зургийг нягтлан шинжлээд доорх JSON бүтцийг бөглөнө үү.
-${dbCtx}
-${crop?"Хэрэглэгч сонгосон таримал: "+DB[crop]?.name:"Таримлыг зургаас тодорхойлно уу."}${tierNote}
-
-ЧУХАЛ ФОРМАТ:
-- treatment, prevention, description, details талбаруудыг ДУГААРЛАЖ бичнэ.
-- Жишээ: "1) Эхний алхам. 2) Хоёр дахь алхам. 3) Гурав дахь алхам."
-- Мөр бүр тусдаа санааг илэрхийлнэ. 
-- treatment = Одоо хийх эмчилгээ. Химийн бэлдмэл нэр, тун, хэрэглэх арга, биологийн арга, механик арга.
-- prevention = Ирээдүйд сэргийлэх арга. Сэлгэх тариалалт, тэсвэртэй сорт, хөрс боловсруулах, ариутгал.
-- description = Зургаас харагдаж буй шинж тэмдгүүд дугаарлан.
-
-JSON БҮТЭЦ:
-{"disease_name":"өвчний Монгол нэр","pathogen":"латин нэр","type":"fungal эсвэл bacterial эсвэл viral эсвэл abiotic эсвэл complex","severity":"low эсвэл medium эсвэл high эсвэл critical","confidence":75,"description":"1) Эхний шинж тэмдэг. 2) Хоёр дахь шинж тэмдэг. 3) Гурав дахь.","treatment":"1) Химийн арга: бэлдмэлийн нэр, тун. 2) Биологийн арга. 3) Механик арга.","prevention":"1) Сэлгэх тариалалт. 2) Тэсвэртэй сорт. 3) Үрийн ариутгал. 4) Хөрс боловсруулах.","details":"1) Дифференциал оношлогоо. 2) Нэмэлт мэдээлэл."}`;
+    const cropReference = crop&&DB[crop]
+      ? DB[crop].diseases.map(d=>d.name+" ("+d.pathogen+"): "+d.symptoms).join("\n")
+      : "";
+    const systemMsg=`Зураг дээрх ургамлын гэмтлийг Монголоор ажиглаж, зөвхөн нэг JSON объект буцаа.
+Зурагт харагдаагүй шинж, таримал, өвчнийг бүү зохио. Лавлахаас заавал нэг онош сонгох албагүй.
+${VISUAL_EVIDENCE_RULES}`;
+    const extraForRequest=extraImg;
+    const partForRequest=photoPart;
+    const userMsg=`Үндсэн зургаа ажигла. ${extraForRequest?"Хоёр дахь зураг нэмэлт өнцөг.":""}
+Таримал: ${DB[crop]?.name??"сонгоогүй"}. Хэрэглэгчийн сонгосон хэсэг: ${PHOTO_PARTS[partForRequest]}.
+${cropReference?"Харьцуулах лавлах:\n"+cropReference:"Лавлахаас нэр тааж бөглөх хэрэггүй."}
+JSON: {"disease_name":"","pathogen":"","visual_evidence":${VISUAL_EVIDENCE_SCHEMA}}
+Эхлээд photo_part, observation ба зурагт тохирох шинжийн талбаруудыг бөглө. Ургамлын хэсэг, шинж тод боловч Монгол нэрэнд эргэлзвэл ажиглалтаа үлдээж disease_name, pathogen хоосон байж болно. Тод шинж зурагт үнэхээр харагдвал decision="candidate"; зураг хэрэгтэй бол "needs_photo". Жишээний утгуудыг хуулалгүй энэ зургаа үнэл.`;
 
     const imgData=img.split(",")[1];
     const mt=img.startsWith("data:image/png")?"image/png":img.startsWith("data:image/webp")?"image/webp":"image/jpeg";
 
     let parsed=null;
     let fallback="";
-    const maxAttempts=3;
+    // A pilot photo is a single paid attempt even if a response is unusable.
+    const maxAttempts=1;
 
     for(let attempt=1;attempt<=maxAttempts&&!parsed;attempt++){
       setProgress(attempt===1?"AI зургийг шинжилж байна...":attempt===2?"Дахин оролдож байна ("+attempt+"/"+maxAttempts+")...":"Сүүлийн оролдлого...");
       try{
-        const extraNote=attempt>1?"\n\nАнхааруулга: Зөвхөн JSON объект. { } хаалтаар эхэлж төгсөнө. Markdown, тайлбар бичихгүй. treatment болон prevention заавал бөглөнө!":"";
+        const extraNote=attempt>1?"\n\nАнхааруулга: Зөвхөн JSON объект. { } хаалтаар эхэлж төгсөнө. Markdown, тайлбар бичихгүй. visual_evidence заавал бөглөнө!":"";
         const resp=await api("/api/chat",{
           method:"POST",
           headers:{"Content-Type":"application/json"},
@@ -828,61 +818,37 @@ JSON БҮТЭЦ:
             system:systemMsg,
             messages:[{role:"user",content:[
               {type:"image",source:{type:"base64",media_type:mt,data:imgData}},
+              ...(extraForRequest?[{type:"image",source:{type:"base64",media_type:"image/jpeg",data:extraForRequest.split(",")[1]}}]:[]),
               {type:"text",text:userMsg+extraNote}
             ]}]
           }),
         });
         const blocked=await aiBlocked(resp);
-        if(blocked){fallback=blocked;break;}
-        if(!resp.ok){
-          const errText=await resp.text().catch(()=>"");
-          fallback="Сервер алдаа ("+resp.status+"): "+(errText.slice(0,100)||"Дахин оролдоно уу");
-          continue;
-        }
+        if(blocked){fallback=resp.status===503?"Оношилгооны үйлчилгээ түр ажиллахгүй байна. Энэ нь таны зургийн алдаа биш.":blocked;break;}
+        if(!resp.ok){fallback="Оношилгооны үйлчилгээ хүсэлтийг боловсруулж чадсангүй. Дараа дахин оролдоно уу.";break;}
         const data=await resp.json();
-        if(data.error){fallback=data.error.message||"API алдаа";continue;}
+        if(data.error){fallback="Оношилгооны үйлчилгээ түр ажиллахгүй байна.";break;}
         const text=(data.content||[]).map(c=>c.text||"").join("");
         if(!text){fallback="Хоосон хариулт ирлээ";continue;}
         parsed=safeJSON(text);
-        if(!parsed)fallback=text.slice(0,300);
-      }catch(e){
-        fallback="Холболтын алдаа: "+(e.message||"Интернэт холболтоо шалгана уу");
+        if(!parsed)fallback="AI-ийн хариуг уншиж чадсангүй. Дахин оролдоно уу.";
+      }catch{
+        fallback="Холболт тасарлаа. Интернэтээ шалгаад дахин оролдоно уу.";
       }
     }
 
     setProgress("");
 
-    if(parsed&&parsed.disease_name){
-      const validSev=["low","medium","high","critical"];
-      const validType=["fungal","bacterial","viral","abiotic","complex"];
-      // Get DB fallback for treatment/prevention if AI missed them
-      const dbMatch=findDBMatch(crop,parsed.disease_name);
-      const res={
-        disease_name:String(parsed.disease_name||"Тодорхойгүй"),
-        pathogen:String(parsed.pathogen||dbMatch?.pathogen||""),
-        type:validType.includes(parsed.type)?parsed.type:(dbMatch?.type||"complex"),
-        severity:validSev.includes(parsed.severity)?parsed.severity:(dbMatch?.severity||"medium"),
-        confidence:Math.max(0,Math.min(100,Number(parsed.confidence)||70)),
-        description:String(parsed.description||"Зургаас шинж тэмдэг илэрсэн."),
-        treatment:String(parsed.treatment||dbMatch?.treatment||"Мэргэжилтэнд хандана уу."),
-        prevention:String(parsed.prevention||"Сэлгэх тариалалт, тэсвэртэй сорт сонгох, үрийн материалыг ариутгах."),
-        details:String(parsed.details||""),
-        source:"ai",
-      };
+    const res=buildPhotoDiagnosis(parsed,crop,{part:partForRequest,distinctPhotos:extraForRequest&&extraForRequest!==img?2:1});
+    if(res){
       setResult(res);
-      const thumb=await makeThumb(img);
-      setHist(h=>[{...res,date:new Date().toLocaleString(),thumb},...h].slice(0,30));
-      bumpStat("diagnoses");
+      if(!res.needsPhoto){
+        const thumb=await makeThumb(img);
+        setHist(h=>[{...res,date:new Date().toLocaleString(),thumb},...h].slice(0,30));
+        bumpStat("diagnoses");
+      }
     }else{
-      // Fallback result with meaningful info
-      setResult({
-        disease_name:"Оношлогоо тодорхойлогдсонгүй",
-        description:fallback||"Зургийг таниж чадсангүй. Илүү ойроос зургийг дахин авна уу.",
-        severity:"medium",
-        treatment:"Мэргэжилтэн зөвлөгөө авахыг зөвлөж байна. Гэмтсэн навч, ишийг цэвэрлэж устгана уу.",
-        prevention:"Ургамлыг тогтмол шалгаж, шинж тэмдэг эрт илрүүлэх. Ургамлын үлдэгдлийг цэвэрлэх.",
-        source:"fallback",
-      });
+      setDiagnosisError(fallback||"Оношилгооны хариуг уншиж чадсангүй. Дараа дахин оролдоно уу.");
     }
     setLoading(false);
   };
@@ -960,13 +926,13 @@ JSON БҮТЭЦ:
         <div style={{position:"relative",zIndex:1}}>
           <div className="float hero-big" style={{fontSize:52,lineHeight:1}}>🌱</div>
           <h1 className="gradtxt hero-big" style={{fontFamily:"'Playfair Display',serif",fontSize:38,fontWeight:700,marginTop:4}}>PlantAI</h1>
-          <p className="hero-tag" style={{color:"var(--t)",fontSize:16,fontWeight:600,marginTop:8,maxWidth:520,marginInline:"auto"}}>Ургамлын өвчний зургийг оруулж өвчнийг нь оношил, хэрхэн эмчлэх талаар мэдэж аваарай</p>
-          <p className="hero-big" style={{color:"var(--t2)",fontSize:13,marginTop:6}}>Монголын тариаланчдын AI туслах • Хиймэл оюунаар 10 секундэд</p>
+          <p className="hero-tag" style={{color:"var(--t)",fontSize:16,fontWeight:600,marginTop:8,maxWidth:520,marginInline:"auto"}}>Ургамлын зургаа оруулж, харагдах шинж тэмдэгт үндэслэсэн урьдчилсан дүгнэлт аваарай.</p>
+          <p className="hero-big" style={{color:"var(--t2)",fontSize:13,marginTop:6}}>Монголын тариаланчдын AI туслах • Зурагт үндэслэсэн урьдчилсан дүгнэлт</p>
           <div className="hero-big" style={{display:"flex",flexWrap:"wrap",gap:8,justifyContent:"center",marginTop:14}}>
-            <span className="chip">✅ {allD.length}+ өвчин оношилдог</span>
-            <span className="chip">⚡ 10 секундэд хариу</span>
+            <span className="chip">✅ {allD.length} өвчний лавлах</span>
+            <span className="chip">📷 Зургаар шинжилнэ</span>
             <span className="chip">🌐 Бүрэн Монголоор</span>
-            <span className="chip">🌾 16 таримал</span>
+            <span className="chip">🌾 {Object.keys(DB).length} таримал</span>
           </div>
         </div>
       </div>}
@@ -1021,12 +987,28 @@ JSON БҮТЭЦ:
                   </div>
                 )}
 
+                {img&&(
+                  <div className="glass" style={{padding:14,marginBottom:12}}>
+                    <label htmlFor="diagnosis-photo-part" style={{fontSize:13,display:"block",marginBottom:8}}>Зурагт ургамлын аль хэсэг гэмтсэн байна вэ?</label>
+                    <select id="diagnosis-photo-part" value={photoPart} disabled={loading} onChange={e=>setPhotoPart(e.target.value)} style={{marginBottom:12}}>
+                      {Object.keys(PHOTO_PARTS).map(k=><option key={k} value={k}>{PHOTO_PARTS[k]}</option>)}
+                    </select>
+                    <input type="file" ref={extraRef} accept="image/*" style={{display:"none"}} onChange={e=>{handleExtraImage(e.target.files?.[0]);e.target.value="";}}/>
+                    <button type="button" className="btn btn-o" disabled={loading||extraPhotoPending} onClick={()=>extraRef.current?.click()}>{extraImg?"Нэмэлт зургаа солих":"Нэмэлт зураг оруулах"}</button>
+                    <p style={{fontSize:12,marginTop:8}}>Өвчилсөн хэсгийг бүтнээр нь болон шинж тэмдгийг ойроос авсан хоёр зураг тустай.</p>
+                    {extraImg&&<><img src={extraImg} alt="Нэмэлт зураг" style={{maxWidth:120,maxHeight:90,verticalAlign:"middle"}}/> <button type="button" disabled={loading} className="btn btn-o" onClick={clearExtraPhoto}>Хасах</button></>}
+                    {extraPhotoPending&&<p role="status">Нэмэлт зургийг бэлдэж байна…</p>}
+                    {extraPhotoError&&<p role="alert">{extraPhotoError}</p>}
+                  </div>
+                )}
+
                 {/* Diagnose button */}
                 {img&&(
-                  <button className="btn btn-g" onClick={diagnose} disabled={loading} style={{width:"100%",padding:14,fontSize:15,display:"flex",alignItems:"center",justifyContent:"center",gap:8,animation:!loading?"pulse 2s infinite":"none"}}>
+                  <button className="btn btn-g" onClick={diagnose} disabled={loading||extraPhotoPending} style={{width:"100%",padding:14,fontSize:15,display:"flex",alignItems:"center",justifyContent:"center",gap:8,animation:!loading?"pulse 2s infinite":"none"}}>
                     {loading?(<><span className="loader"/> {progress||"Зургийг шинжилж байна..."}</>):"🔬 Оношлогоо хийх"}
                   </button>
                 )}
+                {diagnosisError&&img&&<p role="alert" style={{marginTop:8,fontSize:13}}>{diagnosisError} Сонгосон зураг хэвээр байна.</p>}
                 {!user&&img&&<p style={{textAlign:"center",marginTop:8,fontSize:12,color:"var(--t3)"}}>Оношлогоо хийхийн тулд <span style={{color:"var(--g)",cursor:"pointer"}} onClick={()=>setModal("login")}>нэвтрэх</span> шаардлагатай</p>}
               </>
             ):(
@@ -1049,6 +1031,14 @@ JSON БҮТЭЦ:
                     <h3 style={{fontFamily:"'Playfair Display',serif",fontSize:20,color:"var(--g)"}}>{result.disease_name}</h3>
                     {result.severity&&<span className="sev" style={{background:sevMap[result.severity]?.bg,color:sevMap[result.severity]?.c}}>{sevMap[result.severity]?.l}</span>}
                   </div>
+                  {result.provisional&&<p style={{fontSize:13,marginBottom:10}}>Зурагт үндэслэсэн урьдчилсан онош. Арга хэмжээ авахаас өмнө агрономичоор баталгаажуулна уу.</p>}
+                  {result.needsPhoto&&(
+                    <div role="status">
+                      <p style={{fontSize:14,lineHeight:1.6,marginBottom:10}}>{result.followUp==="wheat_head_views" ? "Ижил ургамлын түрүүг бүтнээр нь, дараа нь гэмтсэн түрүүхэйнүүдийг өдрийн гэрэлд ойроос аваарай." : result.followUp==="grape_leaf_sides" ? "Ижил навчны дээд ба ар талыг өдрийн гэрэлд тус тусад нь ойроос аваарай." : result.followUp==="onion_neck_and_leaf" ? "Сонгиныг бүтнээр нь, дараа нь хүзүү эсвэл навч дээрх гэмтлийг тод харагдахаар ойроос аваарай." : result.followUp==="potato_leaf_and_tuber" ? "Толботой навчны дээд ба ар талыг тусад нь ойроос аваарай. Хэрэв булцууны огтлолын зураг байгаа бол хавсаргаарай." : "Өдрийн гэрэлд нэг зургийг өвчилсөн хэсэг бүтнээрээ харагдахаар, нөгөөг шинж тэмдэг тод харагдахаар ойроос аваарай."}</p>
+                      {result.followUp==="wheat_stem_views"&&<p style={{fontSize:13,marginBottom:8}}>Ижил ургамлын иш, навчны углуургыг бүтнээр нь, дараа нь гэмтсэн хэсгийг ойроос аваарай.</p>}
+                      <button className="btn btn-o" onClick={()=>setResult(null)}>Зургаа нэмэх эсвэл солих</button>
+                    </div>
+                  )}
                   {result.pathogen&&(
                     <div style={{fontSize:12,color:"var(--t3)",marginBottom:12,fontStyle:"italic"}}>
                       {typeL[result.type]||""} • {result.pathogen}
@@ -1129,9 +1119,8 @@ JSON БҮТЭЦ:
             <div style={{display:"flex",flexWrap:"wrap",gap:10,marginBottom:30}}>
               {[
                 {n:String(stats.farmers),l:"Идэвхтэй тариаланч"},
-                {n:allD.length+"+",l:"Оношилдог өвчин"},
+                {n:allD.length,l:"Лавлах дахь өвчин"},
                 {n:String(stats.diagnoses),l:"Хийсэн оношлогоо"},
-                {n:"94%",l:"Оношийн нарийвчлал"},
               ].map((s,i)=>(
                 <div key={i} className="statc">
                   <div className="gradtxt" style={{fontSize:24,fontWeight:800}}>{s.n}</div>
@@ -1148,8 +1137,8 @@ JSON БҮТЭЦ:
             <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(160px,1fr))",gap:12,marginBottom:34}}>
               {[
                 {n:1,i:"📷",t:"Зургаа оруул",d:"Өвчилсөн навч, иш, жимсийг гар утсаараа зурагдаад оруулна."},
-                {n:2,i:"🤖",t:"AI шинжилнэ",d:"Хиймэл оюун 10 секундэд өвчнийг оношилж, хүндийн зэргийг тодорхойлно."},
-                {n:3,i:"💊",t:"Шийдлээ ав",d:"Эмчлэх арга, ямар бэлдмэл, ямар тунгаар хэрэглэхийг Монголоор хэлж өгнө."},
+                {n:2,i:"🤖",t:"AI шинжилнэ",d:"Хиймэл оюун зураг дээрх шинжийг шалгана. Зураг хангалтгүй бол нэмэлт зураг хүснэ."},
+                {n:3,i:"📋",t:"Үр дүнгээ хар",d:"Урьдчилсан дүгнэлт эсвэл ямар нэмэлт зураг хэрэгтэйг Монголоор харуулна."},
               ].map(s=>(
                 <div key={s.n} className="step">
                   <div className="stepn">{s.n}</div>
