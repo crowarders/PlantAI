@@ -10,6 +10,7 @@ const ANTHROPIC_URL = "https://api.anthropic.com/v1/messages";
 const OPENAI_URL = "https://api.openai.com/v1/responses";
 const OPENAI_PILOT_BRANCH = "test/rust-live-validation";
 export const OPENAI_PILOT_MODEL = "gpt-4.1-mini";
+export const OPENAI_PRODUCTION_DISEASE_MODEL = "gpt-6-luna";
 export const OPENAI_DISEASE_BENCH_MODEL = "gpt-5.4-mini";
 const DISEASE_PHOTO_PROMPT = "Зураг дээрх ургамлын гэмтлийг Монголоор ажиглаж,";
 
@@ -30,7 +31,7 @@ function isDiseasePhoto(body) {
 // Text chat, soil, weed and insect features keep their existing provider.
 function useOpenAIFor(body) {
   return openAIPreview() ||
-    (process.env.VERCEL_ENV === "production" && Boolean(process.env.OPENAI_API_KEY?.trim()) && isDiseasePhoto(body));
+    (process.env.VERCEL_ENV === "production" && isDiseasePhoto(body));
 }
 
 
@@ -118,8 +119,8 @@ function buildOpenAIBody(body) {
     ? body.system.map(block => block.text).join("\n")
     : body.system;
   const hasImage = body.messages.some(m => Array.isArray(m.content) && m.content.some(b => b.type === "image"));
-  // This branch can be reached only on the authenticated OpenAI Preview.
-  // Fixed comparison model for plant disease photos; other tools are unchanged.
+  // Production photo model is fixed independently of the Preview flag.
+  const productionPhoto = process.env.VERCEL_ENV === "production" && isDiseasePhoto(body);
   const diseasePhoto = openAIPreview() && process.env.PLANTAI_BENCH_VISION === "gpt-5.4-mini" && isDiseasePhoto(body);
   const input = body.messages.map(m => {
     if (typeof m.content === "string") return { role: m.role, content: m.content };
@@ -134,7 +135,8 @@ function buildOpenAIBody(body) {
   });
   if (input.includes(null)) return null;
   return {
-    model: diseasePhoto ? OPENAI_DISEASE_BENCH_MODEL : OPENAI_PILOT_MODEL,
+    model: productionPhoto ? OPENAI_PRODUCTION_DISEASE_MODEL
+      : diseasePhoto ? OPENAI_DISEASE_BENCH_MODEL : OPENAI_PILOT_MODEL,
     max_output_tokens: body.max_tokens,
     store: false,
     instructions: hasImage ? (instructions ? instructions + "\n" : "") + "Return exactly one JSON object." : instructions,
@@ -146,7 +148,7 @@ function buildOpenAIBody(body) {
 const pilotError = (res, code = "ai_provider_unavailable", detail = "") => res.status(503).json({
   code,
   error: detail || (code === "ai_key_missing"
-    ? "Туршилтын орчинд OpenAI API түлхүүр тохируулаагүй байна."
+    ? "Оношилгооны үйлчилгээний тохиргоо дутуу байна. Админд мэдэгдэнэ үү."
     : "OpenAI түр хариу өгөхгүй байна. Дараа дахин оролдоно уу."),
 });
 
