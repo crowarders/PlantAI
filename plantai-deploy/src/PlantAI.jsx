@@ -4,7 +4,8 @@ import { isNative, api, setToken, openExternal, API_BASE } from "./platform.js";
 import { compressImage, makeThumb, prepareDiagnosisImage } from "./image.js";
 import { WEED_DB, CONTROL_GUIDE, isGrassWeed, isParasiticWeed } from "./weedData.js";
 import { PEST_DB } from "./pestData.js";
-import { buildPhotoDiagnosis, PHOTO_PARTS, VISUAL_EVIDENCE_RULES, VISUAL_EVIDENCE_SCHEMA } from "./visual-diagnosis.js";
+import { buildPhotoDiagnosis, canRecordAgronomistReview, setAgronomistReview, shouldShowAgronomistGuidance,
+  WHEAT_LOOSE_SMUT_GUIDANCE, PHOTO_PARTS, VISUAL_EVIDENCE_RULES, VISUAL_EVIDENCE_SCHEMA } from "./visual-diagnosis.js";
 
 const DB = {
   wheat:{name:"Буудай",icon:"🌾",diseases:[
@@ -289,7 +290,76 @@ function PhotoButtons({onPick,galleryRef}){
   );
 }
 
+function LooseSmutNextStep({result,onReview,demo=false}){
+  const [prompt,setPrompt]=useState(false);
+  const reviewable=canRecordAgronomistReview(result);
+  const confirmed=shouldShowAgronomistGuidance(result);
+  const treatment=DB.wheat.diseases.find(d=>d.pathogen==="Ustilago tritici")?.treatment;
+  if(!reviewable||!treatment)return null;
+  return (
+    <section className="glass" aria-label="Агрономичийн дүгнэлт" style={{padding:18,marginTop:8}}>
+      {confirmed ? (
+        <>
+          <div role="status">
+            <h3 style={{fontSize:17,marginBottom:6}}>{demo?"Жишээ: агрономич баталсан":"Агрономич баталсан гэж та тэмдэглэсэн"}</h3>
+            <p style={{fontSize:13,marginBottom:10}}>{demo?"Энэ нь хиймэл тохиолдол, бодит баталгаа биш.":"Энэ нь таны тэмдэглэл. PlantAI мэргэжилтний дүгнэлтийг шалгаагүй."}</p>
+            <h4 style={{fontSize:15,marginBottom:5}}>Лавлахын зөвлөмж</h4>
+            <p style={{fontSize:15,lineHeight:1.6,marginBottom:8}}>{treatment}.</p>
+            <p style={{fontSize:13,lineHeight:1.6,marginBottom:12}}>Энэ нь дараагийн тариалалтын өмнөх үрийн боловсруулалт. Одоо талбайд шүрших заавар биш.</p>
+          </div>
+          <button type="button" className="btn btn-o" onClick={()=>{setPrompt(false);onReview(false);}}>{demo?"Жишээг дахин эхлүүлэх":"Тэмдэглэлийг буцаах"}</button>
+        </>
+      ) : (
+        <>
+          <h3 style={{fontSize:17,marginBottom:6}}>Агрономичийн дүгнэлт</h3>
+          {!prompt ? (
+            <>
+              <p style={{fontSize:13,lineHeight:1.6,marginBottom:10}}>{demo?"Дараагийн дэлгэцийг харахын тулд баталгаажуулалтыг жишээгээр үргэлжлүүлээрэй.":"Агрономич энэ тохиолдлыг шалгасан бол дүгнэлтийг нь энд тэмдэглэж болно. Заавал бөглөхгүй."}</p>
+              <button type="button" className="btn btn-o" onClick={()=>setPrompt(true)}>{demo?"Баталгаажуулалтын жишээ үзэх":"Агрономичийн дүгнэлт тэмдэглэх"}</button>
+            </>
+          ) : (
+            <>
+              <p style={{fontSize:14,lineHeight:1.6,marginBottom:10}}>{demo?"Жишээнд агрономич буудайн тоост харуу гэж баталсан гэж үзье.":"Агрономич энэ тохиолдлыг буудайн тоост харуу гэж баталсан уу? Батлаагүй эсвэл өөр өвчин гэж үзсэн бол энэ тэмдэглэлийг бүү хадгалаарай."}</p>
+              <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+                <button type="button" className="btn btn-g" onClick={()=>{setPrompt(false);onReview(true);}}>{demo?"Жишээг үргэлжлүүлэх":"Тийм, тоост харуу гэж баталсан"}</button>
+                <button type="button" className="btn btn-o" onClick={()=>setPrompt(false)}>Буцах</button>
+              </div>
+            </>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
+function LooseSmutDemo(){
+  const [sample,setSample]=useState({
+    disease_name:"Буудайн тоост харуу сэжигтэй",
+    description:"Түрүүний хэвийн үрийн оронд ил хар нунтаглаг бөөгнөрөл харагдаж байна.",
+    guidanceKey:WHEAT_LOOSE_SMUT_GUIDANCE,provisional:true,source:"ai"
+  });
+  return (
+    <main className="app" style={{maxWidth:620,margin:"0 auto",padding:20}}>
+      <style>{CSS}</style>
+      <p style={{fontWeight:700,color:"var(--gold)",marginBottom:8}}>ТУРШИЛТЫН ЖИШЭЭ · БОДИТ БАТАЛГАА БИШ</p>
+      <h1 style={{fontSize:25,marginBottom:10}}>PlantAI: Буудайн тоост харуу</h1>
+      <p style={{fontSize:14,lineHeight:1.6,marginBottom:14}}>Энэ жишээ оношилгоо явуулахгүй, түүхэнд бичихгүй.</p>
+      <div className="glass" style={{padding:18,marginBottom:12}}>
+        <h2 style={{fontSize:18,marginBottom:6}}>{sample.disease_name}</h2>
+        <p style={{fontSize:14,lineHeight:1.6}}>{sample.description}</p>
+      </div>
+      <LooseSmutNextStep result={sample} onReview={value=>setSample(prev=>setAgronomistReview(prev,value))} demo/>
+    </main>
+  );
+}
+
 export default function PlantAI(){
+  const showDemo=(import.meta.env.DEV||__PLANTAI_PREVIEW_DEMO__) &&
+    typeof window!=="undefined" && new URLSearchParams(window.location.search).get("demo")==="toost-haruu";
+  return showDemo?<LooseSmutDemo/>:<PlantAIApp/>;
+}
+
+function PlantAIApp(){
   const [user,setUser]=useState(null);
   const [modal,setModal]=useState(null);
   const [form,setForm]=useState({name:"",email:"",pw:""});
@@ -839,18 +909,27 @@ JSON: {"disease_name":"","pathogen":"","visual_evidence":${VISUAL_EVIDENCE_SCHEM
 
     setProgress("");
 
-    const res=buildPhotoDiagnosis(parsed,crop,{part:partForRequest,distinctPhotos:extraForRequest&&extraForRequest!==img?2:1});
+    const parsedResult=buildPhotoDiagnosis(parsed,crop,{part:partForRequest,distinctPhotos:extraForRequest&&extraForRequest!==img?2:1});
+    const res=canRecordAgronomistReview(parsedResult)
+      ? {...parsedResult,caseId:globalThis.crypto.randomUUID()} : parsedResult;
     if(res){
-      setResult(res);
       if(!res.needsPhoto){
         const thumb=await makeThumb(img);
         setHist(h=>[{...res,date:new Date().toLocaleString(),thumb},...h].slice(0,30));
         bumpStat("diagnoses");
       }
+      setResult(res);
     }else{
       setDiagnosisError(fallback||"Оношилгооны хариуг уншиж чадсангүй. Дараа дахин оролдоно уу.");
     }
     setLoading(false);
+  };
+
+  const recordAgronomistReview=(entry,value)=>{
+    if(!entry?.caseId||!canRecordAgronomistReview(entry))return;
+    const next=setAgronomistReview(entry,value);
+    setResult(previous=>previous?.caseId===entry.caseId?{...previous,agronomistReview:next.agronomistReview}:previous);
+    setHist(previous=>previous.map(item=>item.caseId===entry.caseId?{...item,agronomistReview:next.agronomistReview}:item));
   };
 
   const filtered=search?allD.filter(d=>(d.name+d.crop+d.pathogen+d.symptoms).toLowerCase().includes(search.toLowerCase())):allD;
@@ -1053,6 +1132,8 @@ JSON: {"disease_name":"","pathogen":"","visual_evidence":${VISUAL_EVIDENCE_SCHEM
                     </div>
                   )}
                 </div>
+
+                <LooseSmutNextStep key={result.caseId} result={result} onReview={value=>recordAgronomistReview(result,value)} />
 
                 {/* 2. Treatment - SEPARATE card */}
                 {result.treatment&&(
@@ -1580,6 +1661,12 @@ JSON: {"disease_name":"","pathogen":"","visual_evidence":${VISUAL_EVIDENCE_SCHEM
                     {h.severity&&<span className="sev" style={{background:sevMap[h.severity]?.bg,color:sevMap[h.severity]?.c}}>{sevMap[h.severity]?.l}</span>}
                   </div>
                   <div style={{fontSize:11,color:"var(--t3)"}}>{h.date}</div>
+                  {h.caseId&&canRecordAgronomistReview(h)&&(
+                    <details style={{marginTop:8}}>
+                      <summary style={{fontSize:13,cursor:"pointer"}}>{shouldShowAgronomistGuidance(h)?"Агрономичийн тэмдэглэл ба зөвлөмж":"Агрономичийн дүгнэлт тэмдэглэх"}</summary>
+                      <LooseSmutNextStep result={h} onReview={value=>recordAgronomistReview(h,value)} />
+                    </details>
+                  )}
                 </div>
               </div>
             ))}

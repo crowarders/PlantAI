@@ -158,6 +158,22 @@ const photoLabels = Object.freeze({
 });
 
 const photoResult = (data) => ({pathogen:"",severity:null,confidence:0,treatment:"",prevention:"",details:"",...data});
+export const WHEAT_LOOSE_SMUT_GUIDANCE = "wheat_loose_smut";
+export function canRecordAgronomistReview(result) {
+  return result?.guidanceKey === WHEAT_LOOSE_SMUT_GUIDANCE &&
+    result.source === "ai" && result.provisional === true && !result.needsPhoto;
+}
+export function setAgronomistReview(result, hasMatchingReview, now = new Date()) {
+  if (!canRecordAgronomistReview(result) || typeof hasMatchingReview !== "boolean") return result;
+  if (hasMatchingReview) return {...result, agronomistReview:{source:"user_reported",recordedAt:now.toISOString()}};
+  const {agronomistReview, ...reset} = result;
+  return reset;
+}
+export function shouldShowAgronomistGuidance(result) {
+  return canRecordAgronomistReview(result) &&
+    result.agronomistReview?.source === "user_reported" &&
+    Number.isFinite(Date.parse(result.agronomistReview?.recordedAt));
+}
 const photoGuidance = Object.freeze({
   default:["Өвчнүүдийг ялгах шинж энэ зурагт хангалттай тод харагдахгүй байна.","Гэмтсэн хэсгийг өдрийн гэрэлд ойроос аваад нэмээрэй."],
   part_unclear:["Гэмтэл ургамлын аль хэсэгт байгааг энэ зургаас ялгаж чадсангүй.","Навч, иш эсвэл түрүү зэрэг гэмтсэн хэсгийг бүтнээр нь харуулсан зураг нэмээрэй."],
@@ -218,7 +234,8 @@ export function buildPhotoDiagnosis(prediction, crop, {part = "unclear", distinc
     const agrees = signCandidate === "wheat_loose_smut" ? evidence.rust_candidate === "none" :
       signCandidate && (evidence.rust_candidate === signCandidate || evidence.rust_candidate === "none");
     if (signCandidate && agrees && !String(prediction.pathogen??"").trim()){
-      return photoResult({disease_name:photoLabels[signCandidate]+" сэжигтэй",description:observation,provisional:true,source:"ai"});
+      return photoResult({disease_name:photoLabels[signCandidate]+" сэжигтэй",description:observation,provisional:true,source:"ai",
+        ...(signCandidate === WHEAT_LOOSE_SMUT_GUIDANCE ? {guidanceKey:WHEAT_LOOSE_SMUT_GUIDANCE} : {})});
     }
   }
   const visual = screenDiagnosis(prediction,crop,{distinctPhotos});
@@ -236,6 +253,7 @@ export function buildPhotoDiagnosis(prediction, crop, {part = "unclear", distinc
   const label = photoLabels[visual.candidate] ?? name.slice(0,100);
   return photoResult({
     disease_name:/сэжигтэй$/i.test(label)?label:label+" сэжигтэй",
-    description:visual.observation || observation,provisional:true,source:"ai"
+    description:visual.observation || observation,provisional:true,source:"ai",
+    ...(crop === "wheat" && visual.candidate === WHEAT_LOOSE_SMUT_GUIDANCE ? {guidanceKey:WHEAT_LOOSE_SMUT_GUIDANCE} : {})
   });
 }
