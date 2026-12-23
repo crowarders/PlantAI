@@ -300,6 +300,7 @@ export default function PlantAI(){
   const [img,setImg]=useState(null);
   const [imagePending,setImagePending]=useState(false);
   const [imageError,setImageError]=useState("");
+  const [diagnosisError,setDiagnosisError]=useState("");
   const imageSelection=useRef(0);
   const [extraImg,setExtraImg]=useState(null);
   const [extraPhotoPending,setExtraPhotoPending]=useState(false);
@@ -547,7 +548,7 @@ export default function PlantAI(){
         if(blocked){fallback=blocked;break;}
         if(!resp.ok){fallback="Сервер алдаа: "+resp.status;continue;}
         const data=await resp.json();
-        if(data.error){fallback=data.error.message||"API алдаа";continue;}
+        if(data.error){fallback="Оношилгооны үйлчилгээ түр ажиллахгүй байна.";break;}
         const text=(data.content||[]).map(c=>c.text||"").join("");
         if(!text){fallback="Хоосон хариулт";continue;}
         parsed=safeJSON(text);
@@ -604,7 +605,7 @@ export default function PlantAI(){
         if(blocked){fallback=blocked;break;}
         if(!resp.ok){fallback="Сервер алдаа: "+resp.status;continue;}
         const data=await resp.json();
-        if(data.error){fallback=data.error.message||"API алдаа";continue;}
+        if(data.error){fallback="Оношилгооны үйлчилгээ түр ажиллахгүй байна.";break;}
         const text=(data.content||[]).map(c=>c.text||"").join("");
         if(!text){fallback="Хоосон хариулт";continue;}
         parsed=safeJSON(text);
@@ -654,7 +655,7 @@ export default function PlantAI(){
         if(blocked){fallback=blocked;break;}
         if(!resp.ok){fallback="Сервер алдаа: "+resp.status;continue;}
         const data=await resp.json();
-        if(data.error){fallback=data.error.message||"API алдаа";continue;}
+        if(data.error){fallback="Оношилгооны үйлчилгээ түр ажиллахгүй байна.";break;}
         const text=(data.content||[]).map(c=>c.text||"").join("");
         if(!text){fallback="Хоосон хариулт";continue;}
         parsed=safeJSON(text);
@@ -677,7 +678,7 @@ export default function PlantAI(){
     extraSelection.current++;setExtraImg(null);setExtraPhotoPending(false);setExtraPhotoError("");
     if(extraRef.current)extraRef.current.value="";
   };
-  const resetDiag=()=>{clearExtraPhoto();imageSelection.current++;setImagePending(false);setImageError("");setCrop("");setPhotoPart("unclear");setImg(null);setResult(null);if(fRef.current)fRef.current.value="";};
+  const resetDiag=()=>{clearExtraPhoto();imageSelection.current++;setImagePending(false);setImageError("");setDiagnosisError("");setCrop("");setPhotoPart("unclear");setImg(null);setResult(null);if(fRef.current)fRef.current.value="";};
 
   /* ═══ TEXT FORMATTER — numbered lists, bullets, paragraphs ═══ */
   const Fmt=({text,color})=>{
@@ -724,7 +725,7 @@ export default function PlantAI(){
     if(!file)return;
     clearExtraPhoto();
     const selection=++imageSelection.current;
-    setImagePending(true);setImageError("");setPhotoPart("unclear");setImg(null);setResult(null);
+    setImagePending(true);setImageError("");setDiagnosisError("");setPhotoPart("unclear");setImg(null);setResult(null);
     try{
       const prepared=await prepareDiagnosisImage(file);
       if(selection===imageSelection.current)setImg(prepared);
@@ -779,7 +780,7 @@ export default function PlantAI(){
   const diagnose=async()=>{
     if(!img||loading||extraPhotoPending)return;
     if(!user)return setModal("login");
-    setLoading(true);setResult(null);setProgress("Зургийг бэлдэж байна...");
+    setLoading(true);setResult(null);setDiagnosisError("");setProgress("Зургийг бэлдэж байна...");
 
     const cropReference = crop&&DB[crop]
       ? DB[crop].diseases.map(d=>d.name+" ("+d.pathogen+"): "+d.symptoms).join("\n")
@@ -823,20 +824,16 @@ JSON: {"disease_name":"","pathogen":"","visual_evidence":${VISUAL_EVIDENCE_SCHEM
           }),
         });
         const blocked=await aiBlocked(resp);
-        if(blocked){fallback=blocked;break;}
-        if(!resp.ok){
-          const errText=await resp.text().catch(()=>"");
-          fallback="Сервер алдаа ("+resp.status+"): "+(errText.slice(0,100)||"Дахин оролдоно уу");
-          continue;
-        }
+        if(blocked){fallback=resp.status===503?"Оношилгооны үйлчилгээ түр ажиллахгүй байна. Энэ нь таны зургийн алдаа биш.":blocked;break;}
+        if(!resp.ok){fallback="Оношилгооны үйлчилгээ хүсэлтийг боловсруулж чадсангүй. Дараа дахин оролдоно уу.";break;}
         const data=await resp.json();
-        if(data.error){fallback=data.error.message||"API алдаа";continue;}
+        if(data.error){fallback="Оношилгооны үйлчилгээ түр ажиллахгүй байна.";break;}
         const text=(data.content||[]).map(c=>c.text||"").join("");
         if(!text){fallback="Хоосон хариулт ирлээ";continue;}
         parsed=safeJSON(text);
         if(!parsed)fallback="AI-ийн хариуг уншиж чадсангүй. Дахин оролдоно уу.";
-      }catch(e){
-        fallback="Холболтын алдаа: "+(e.message||"Интернэт холболтоо шалгана уу");
+      }catch{
+        fallback="Холболт тасарлаа. Интернэтээ шалгаад дахин оролдоно уу.";
       }
     }
 
@@ -851,12 +848,7 @@ JSON: {"disease_name":"","pathogen":"","visual_evidence":${VISUAL_EVIDENCE_SCHEM
         bumpStat("diagnoses");
       }
     }else{
-      // Fallback result with meaningful info
-      setResult({
-        disease_name:"Оношлогоо тодорхойлогдсонгүй",
-        description:fallback||"Зургийг таниж чадсангүй. Илүү ойроос зургийг дахин авна уу.",
-        source:"fallback",
-      });
+      setDiagnosisError(fallback||"Оношилгооны хариуг уншиж чадсангүй. Дараа дахин оролдоно уу.");
     }
     setLoading(false);
   };
@@ -1016,6 +1008,7 @@ JSON: {"disease_name":"","pathogen":"","visual_evidence":${VISUAL_EVIDENCE_SCHEM
                     {loading?(<><span className="loader"/> {progress||"Зургийг шинжилж байна..."}</>):"🔬 Оношлогоо хийх"}
                   </button>
                 )}
+                {diagnosisError&&img&&<p role="alert" style={{marginTop:8,fontSize:13}}>{diagnosisError} Сонгосон зураг хэвээр байна.</p>}
                 {!user&&img&&<p style={{textAlign:"center",marginTop:8,fontSize:12,color:"var(--t3)"}}>Оношлогоо хийхийн тулд <span style={{color:"var(--g)",cursor:"pointer"}} onClick={()=>setModal("login")}>нэвтрэх</span> шаардлагатай</p>}
               </>
             ):(
