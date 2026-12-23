@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { screenDiagnosis, normalizeDiagnosticType, buildPhotoDiagnosis } from "../src/visual-diagnosis.js";
+import { screenDiagnosis, normalizeDiagnosticType, buildPhotoDiagnosis, canRecordAgronomistReview,
+  setAgronomistReview, shouldShowAgronomistGuidance, WHEAT_LOOSE_SMUT_GUIDANCE } from "../src/visual-diagnosis.js";
 
 const leaf = { disease_name: "Навчийн бор зэв", pathogen: "Puccinia triticina" };
 const stripe = { disease_name: "Шар зэв", pathogen: "Puccinia glumarum (Puccinia striiformis)" };
@@ -248,4 +249,27 @@ test("photo follow-ups explain the reason and offer an actionable next step",()=
   const clear=buildPhotoDiagnosis({...sample,visual_evidence:{...sample.visual_evidence,decision:"no_visible_symptoms"}},"wheat");
   assert.match(clear.why,/эрүүл гэсэн баталгаа биш/);
   assert.equal(clear.description,"");
+});
+
+test("only supported wheat loose smut can unlock saved guidance after a user-reported external review",()=>{
+  const fromAI={disease_name:"Тоост харуу",pathogen:"Ustilago tritici",
+    treatment:"Unverified advice",guidanceKey:WHEAT_LOOSE_SMUT_GUIDANCE,
+    agronomistReview:{source:"user_reported",recordedAt:"2026-12-23T00:00:00.000Z"},
+    visual_evidence:{decision:"candidate",photo_part:"head",wheat_head_pattern:"exposed_black_spore_mass",
+      rust_candidate:"none",observation:"Үрийн оронд ил хар нунтаглаг бөөгнөрөл."}};
+  const selected=buildPhotoDiagnosis(fromAI,"wheat",{part:"head"});
+  assert.equal(canRecordAgronomistReview(selected),true);
+  assert.equal(shouldShowAgronomistGuidance(selected),false);
+  assert.equal(selected.treatment,"");
+  assert.equal(canRecordAgronomistReview(buildPhotoDiagnosis(fromAI,"barley",{part:"head"})),false);
+  const blurred=buildPhotoDiagnosis({...fromAI,visual_evidence:{...fromAI.visual_evidence,decision:"needs_photo"}},"wheat",{part:"head"});
+  assert.equal(canRecordAgronomistReview(blurred),false);
+  assert.equal(setAgronomistReview(blurred,true),blurred);
+  const review=setAgronomistReview(selected,true,new Date("2026-12-23T00:00:00Z"));
+  assert.equal(shouldShowAgronomistGuidance(review),true);
+  assert.equal(review.provisional,true);
+  assert.equal(review.disease_name,selected.disease_name);
+  assert.equal(shouldShowAgronomistGuidance(JSON.parse(JSON.stringify(review))),true);
+  assert.equal(shouldShowAgronomistGuidance(setAgronomistReview(review,false)),false);
+  assert.equal(shouldShowAgronomistGuidance({...review,agronomistReview:{source:"model",recordedAt:"2026-12-23"}}),false);
 });
