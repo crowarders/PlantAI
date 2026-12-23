@@ -357,13 +357,33 @@ test("the comparison model is fixed and used only for Preview's plant-disease im
   process.env.VERCEL_ENV="production";
   await call({headers:await bearer(),body:{...goodBody(),system,messages}});
   assert.equal(calls[3].url,"https://api.openai.com/v1/responses");
-  assert.equal(calls[3].body.model,OPENAI_PILOT_MODEL);
+  assert.equal(calls[3].body.model,"gpt-6-luna");
+  assert.equal(calls[3].body.store,false);
   const actualProdText = await call({headers:await bearer(),body:goodBody()});
   assert.equal(actualProdText.statusCode,200);
   assert.equal(calls[4].url,"https://api.anthropic.com/v1/messages");
   await call({headers:await bearer(),body:{...goodBody(),system:"Ургамлын хортон шавжийг тань.",messages}});
   assert.equal(calls[5].url,"https://api.anthropic.com/v1/messages");
   delete process.env.OPENAI_API_KEY;
-  await call({headers:await bearer(),body:{...goodBody(),system,messages}});
+  const missing = await call({headers:await bearer(),body:{...goodBody(),system,messages}});
+  assert.equal(missing.statusCode,503);
+  assert.equal(missing.body.code,"ai_key_missing");
+  assert.equal(calls.length,6); // Never fall back to another provider for a production photo.
+  assert.equal((await call({headers:await bearer(),body:goodBody()})).statusCode,200);
   assert.equal(calls[6].url,"https://api.anthropic.com/v1/messages");
+});
+
+test("Production photo uses GPT-6 Luna with no comparison flag", async () => {
+  setPilot();
+  process.env.VERCEL_ENV="production";
+  delete process.env.PLANTAI_BENCH_VISION;
+  upstream.body=completed('{"visual_evidence":{"decision":"needs_photo"}}');
+  const system="Зураг дээрх ургамлын гэмтлийг Монголоор ажиглаж, зөвхөн нэг JSON объект буцаа.";
+  const messages=[{role:"user",content:[photo(),{type:"text",text:"Хэсэг: Навч."}]}];
+  const result=await call({headers:await bearer(),body:{...goodBody(),system,messages}});
+  assert.equal(result.statusCode,200);
+  assert.equal(result.body.provider,"openai");
+  assert.equal(result.body.model,"gpt-6-luna");
+  assert.equal(calls.length,1);
+  assert.equal(calls[0].body.model,"gpt-6-luna");
 });
