@@ -794,7 +794,7 @@ ${VISUAL_EVIDENCE_RULES}`;
 Таримал: ${DB[crop]?.name??"сонгоогүй"}. Хэрэглэгчийн сонгосон хэсэг: ${PHOTO_PARTS[partForRequest]}.
 ${cropReference?"Харьцуулах лавлах:\n"+cropReference:"Лавлахаас нэр тааж бөглөх хэрэггүй."}
 JSON: {"disease_name":"","pathogen":"","visual_evidence":${VISUAL_EVIDENCE_SCHEMA}}
-Эхлээд photo_part, observation ба зурагт тохирох шинжийн талбаруудыг бөглө. Ургамлын хэсэг, шинж тод боловч Монгол нэрэнд эргэлзвэл ажиглалтаа үлдээж disease_name, pathogen хоосон байж болно. Тод шинж зурагт үнэхээр харагдвал decision="candidate"; зураг хэрэгтэй бол "needs_photo". Жишээний утгуудыг хуулалгүй энэ зургаа үнэл.`;
+Эхлээд photo_part, observation ба зурагт тохирох шинжийн талбаруудыг бөглө. Онош тодорхойгүй үед ч observation-д зөвхөн бодитоор ялгарч байгаа шинжийг бич; огт ялгарахгүй бол хоосон үлдээ. Ургамлын хэсэг, шинж тод боловч Монгол нэрэнд эргэлзвэл ажиглалтаа үлдээж disease_name, pathogen хоосон байж болно. Тод ялгах шинж зурагт үнэхээр харагдвал decision="candidate"; зураг хэрэгтэй бол "needs_photo". Жишээний утгуудыг хуулалгүй энэ зургаа үнэл.`;
 
     const imgData=img.split(",")[1];
     const mt=img.startsWith("data:image/png")?"image/png":img.startsWith("data:image/webp")?"image/webp":"image/jpeg";
@@ -1034,9 +1034,10 @@ JSON: {"disease_name":"","pathogen":"","visual_evidence":${VISUAL_EVIDENCE_SCHEM
                   {result.provisional&&<p style={{fontSize:13,marginBottom:10}}>Зурагт үндэслэсэн урьдчилсан онош. Арга хэмжээ авахаас өмнө агрономичоор баталгаажуулна уу.</p>}
                   {result.needsPhoto&&(
                     <div role="status">
-                      <p style={{fontSize:14,lineHeight:1.6,marginBottom:10}}>{result.followUp==="wheat_head_views" ? "Ижил ургамлын түрүүг бүтнээр нь, дараа нь гэмтсэн түрүүхэйнүүдийг өдрийн гэрэлд ойроос аваарай." : result.followUp==="grape_leaf_sides" ? "Ижил навчны дээд ба ар талыг өдрийн гэрэлд тус тусад нь ойроос аваарай." : result.followUp==="onion_neck_and_leaf" ? "Сонгиныг бүтнээр нь, дараа нь хүзүү эсвэл навч дээрх гэмтлийг тод харагдахаар ойроос аваарай." : result.followUp==="potato_leaf_and_tuber" ? "Толботой навчны дээд ба ар талыг тусад нь ойроос аваарай. Хэрэв булцууны огтлолын зураг байгаа бол хавсаргаарай." : "Өдрийн гэрэлд нэг зургийг өвчилсөн хэсэг бүтнээрээ харагдахаар, нөгөөг шинж тэмдэг тод харагдахаар ойроос аваарай."}</p>
-                      {result.followUp==="wheat_stem_views"&&<p style={{fontSize:13,marginBottom:8}}>Ижил ургамлын иш, навчны углуургыг бүтнээр нь, дараа нь гэмтсэн хэсгийг ойроос аваарай.</p>}
-                      <button className="btn btn-o" onClick={()=>setResult(null)}>Зургаа нэмэх эсвэл солих</button>
+                      {result.description&&<p style={{fontSize:14,lineHeight:1.6,marginBottom:10}}><strong>Зурагт:</strong> {result.description}</p>}
+                      <p style={{fontSize:14,lineHeight:1.6,marginBottom:10}}><strong>Яагаад тодорхойгүй вэ?</strong> {result.why}</p>
+                      <p style={{fontSize:14,lineHeight:1.6,marginBottom:10}}><strong>Дараагийн алхам:</strong> {result.nextPhoto}</p>
+                      <button className="btn btn-o" onClick={()=>setResult(null)}>{result.followUp==="part_mismatch"?"Хэсгийн сонголтоо засах":"Зургаа нэмэх эсвэл солих"}</button>
                     </div>
                   )}
                   {result.pathogen&&(
@@ -1045,7 +1046,7 @@ JSON: {"disease_name":"","pathogen":"","visual_evidence":${VISUAL_EVIDENCE_SCHEM
                       {result.confidence>0&&<span style={{marginLeft:6,background:"rgba(74,222,128,.1)",padding:"1px 7px",borderRadius:8,color:"var(--g)",fontStyle:"normal",fontWeight:600}}>{result.confidence}%</span>}
                     </div>
                   )}
-                  {result.description&&(
+                  {!result.needsPhoto&&result.description&&(
                     <div>
                       <div style={{fontSize:13,fontWeight:600,color:"var(--t2)",marginBottom:5}}>📋 Шинж тэмдэг</div>
                       <Fmt text={result.description} color="var(--t2)"/>

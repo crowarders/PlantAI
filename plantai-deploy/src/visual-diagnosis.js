@@ -7,7 +7,9 @@ export const VISUAL_EVIDENCE_RULES = `
 - Буудайн навчны бор зэв (Puccinia triticina): навч дээр жигд бус тархсан, тус тусдаа дугуйдуу улбар хүрэн төвгөр. Шар зэв (Puccinia striiformis): навчны судлыг дагасан, хэд хэдэн урт зэрэгцээ эгнээ. Өнгө дангаараа хангалтгүй. Хэдэн ойролцоо төвгөрийг урт эгнээ гэж бүү тооц. Залуу эсвэл хэсэгчлэн харагдсан навчнаас ялгах боломжгүй байж болно.
 - Буудайн гуалах нь ихэвчлэн цагаан, гурил мэт өнгөрөөр харагдана. Цагаан өнгөр, хуурай шар толбо эсвэл гялбааг зэвийн өргөгдсөн өнгөт төвгөр гэж бүү үз. rust_sign нь зурагт харагдсан шинжээр pigmented_pustules (өнгө бүхий тод төвгөр), white_powder (цагаан нунтаглаг өнгөр), эсвэл unclear байна. Зэвийн тод төвгөр байхгүй бол rust_candidate=uncertain эсвэл none; цагаан өнгөрөөс дангаар нь зэв бүү сэжиглэ.
 - Ишний зэв: иш эсвэл навчны углуурган дээр эдийг сэтэлсэн, улаан хүрэн, урт, сэмэрхий ирмэгтэй төвгөр бодитоор харагдвал wheat_rust_pattern="stem_ragged". Ижил ургамлын иш бүтнээрээ харагдах зураг болон тухайн төвгөрийн ойрын зураг хоёулаа нотолж байвал stem_rust_two_views=true, rust_candidate="stem_rust". Нэг зураг эсвэл цагаан өнгөр дангаараа хангалтгүй. Зураг л өгсөн бол микроскопоор харсан гэж бүү бич.
-- Буудайн түрүүний харуу, түрүүний фузариозыг зөвхөн өнгө, сийрэг байдал эсвэл гэмтлээр нь бүү ялга. Үрийн оронд ил хар, нунтаглаг бөөгнөрөл тод харагдвал wheat_head_pattern="exposed_black_spore_mass". Зөвхөн нүцгэрсэн гол тэнхлэг хангалтгүй. Ногоон түрүүнд хэсэгчлэн цайсан түрүүхэй ба тэдгээр дээр ил харагдах ягаавтар эсвэл улбар туяатай өнгөр хоёул байвал wheat_head_pattern="bleached_spikelets_with_pink_or_orange_growth"; бүтэн түрүү болон яг гэмтсэн түрүүхэйн ойрын зураг хоёрт нийцэж байвал wheat_head_two_views=true. Баримтад хүрэхгүй бол wheat_head_pattern="unclear", decision="needs_photo". Хамаарахгүй бол wheat_head_pattern="not_applicable".
+- Буудайн тоост харуу (loose smut): түрүүхэйн хэвийн бүтэц, үрийн оронд ил хар, нунтаглаг бөөгнөрөл тод харагдвал wheat_head_pattern="exposed_black_spore_mass", rust_candidate="none". Ялгах шинж нэг зурагт тод бол decision="candidate"; хоёр дахь зураг заавал хэрэггүй. Зөвхөн нүцгэрсэн гол тэнхлэг хангалтгүй.
+- Хар бөөгнөрөл нь хэвээр байгаа хайрсны завсар, тус тусын түрүүхэй дотор байвал wheat_head_pattern="dark_material_inside_glumes". Үүнийг ил нунтаглаг бөөгнөрөлтэй андуурч тоост харуу гэж бүү нэрлэ. Хатуу эсвэл давжаа харууг зөвхөн ийм зурагнаас ялгаж батлахгүй. Энэ тохиолдолд decision="needs_photo" байсан ч ажиглалтаа observation-д бич. Зөвхөн гадарга дээрх хар өнгөр, бүдэг толбо, эсвэл харанхуй сүүдэр энэ шинж биш.
+- Буудайн түрүүний фузариоз: ногоон түрүүнд хэсэгчлэн цайсан түрүүхэй ба тэдгээр дээр ил харагдах ягаавтар эсвэл улбар туяатай өнгөр хоёул байвал wheat_head_pattern="bleached_spikelets_with_pink_or_orange_growth"; бүтэн түрүү болон яг гэмтсэн түрүүхэйн ойрын зураг хоёрт нийцэж байвал wheat_head_two_views=true. Аль ч ялгах шинж хангалтгүй бол wheat_head_pattern="unclear", decision="needs_photo". Хамаарахгүй бол wheat_head_pattern="not_applicable".
 - Зураг бүрийг тусад нь ажигла. Хэрэв хоёр зураг хоорондоо зөрчилтэй бол wheat_rust_pattern="unclear". Тархалтын хэв маяг харагдаагүй бол layout_visible=false. Бодитоор харагдаагүй эгнээ, өнгө, хэмжээг бүү зохио.
 - Буудайн бор эсвэл шар зэв гэж үзсэн бол rust_candidate-д leaf_rust эсвэл stripe_rust гэж тэмдэглэ. Зэв сэжигтэй боловч төрлийг ялгахгүй бол uncertain. Өөр онош бол none. Зурагнаас харсан шинжийг observation-д товч бич.
 - Алимны цахлайд навчны олив ногооноос хар хүрэн болж бараантах толбо, эсвэл жимсний хуурай барзгар, заримдаа хагарсан толбо нийцнэ. Алимны хүрэн илжрэлд хүрэн ялзарсан талбай дээрх цайвар товруу, заримдаа цагирагласан байрлал илүү нийцнэ. Зөвхөн бор өнгөөр нь ялгахгүй. Хүрэн илжрэл сэжиглэвэл ижил жимсний өөр өнцгийн нэмэлт зураг хүс. Ялгах шинж хоёр өөр өнцөгт харагдсан үед л apple_rot_two_views=true. apple_surface: scab_like, rot_with_cream_tufts, unclear, эсвэл not_applicable. Ялгах шинж байхгүй бол нэмэлт зураг хүс.
@@ -52,8 +54,12 @@ export function screenDiagnosis(prediction, crop, { distinctPhotos = 1 } = {}) {
   }
   if (rustCrop) {
     const terms = (text + " " + String(prediction?.pathogen ?? "")).toLowerCase();
-    const looseSmut = /loose.sm[uü]t|ustilago\s+tritici|сул\s+харуу|тоост\s+харуу|тоосон\s+харуу|тоосорхог\s+харуу|түрүүний\s+харуу/.test(terms);
+    const looseSmut = /loose.sm[uü]t|ustilago\s+tritici|сул\s+харуу|тоост\s+харуу|тоосон\s+харуу|тоосорхог\s+харуу/.test(terms);
+    const unspecifiedHeadSmut = /түрүүний\s+харуу/.test(terms) && !/tilletia|хатуу\s+харуу|давжаа\s+харуу|битүү\s+харуу/.test(terms);
     const headBlight = /fusarium head blight|fusarium ear blight|scab of wheat|түрүү(?:ний|н)\s+фузариоз|фузариоз.*түрүү/.test(terms);
+    if (unspecifiedHeadSmut && !looseSmut && !headBlight) {
+      return {status:"needs_photo",rust:false,followUp:"wheat_head_views"};
+    }
     if (looseSmut || headBlight) {
       const observation = typeof evidence?.observation === "string" ? evidence.observation.trim() : "";
       const expected = looseSmut ? "exposed_black_spore_mass" : "bleached_spikelets_with_pink_or_orange_growth";
@@ -152,10 +158,26 @@ const photoLabels = Object.freeze({
 });
 
 const photoResult = (data) => ({pathogen:"",severity:null,confidence:0,treatment:"",prevention:"",details:"",...data});
-const followUpPhoto = (reason) => photoResult({
-  disease_name:reason.rust?"Зэв сэжигтэй, төрөл тодорхойгүй":"Зураг хангалтгүй, онош тодорхойгүй",
-  needsPhoto:true, followUp:reason.followUp,description:"",source:"needs_photo"
+const photoGuidance = Object.freeze({
+  default:["Өвчнүүдийг ялгах шинж энэ зурагт хангалттай тод харагдахгүй байна.","Гэмтсэн хэсгийг өдрийн гэрэлд ойроос аваад нэмээрэй."],
+  part_unclear:["Гэмтэл ургамлын аль хэсэгт байгааг энэ зургаас ялгаж чадсангүй.","Навч, иш эсвэл түрүү зэрэг гэмтсэн хэсгийг бүтнээр нь харуулсан зураг нэмээрэй."],
+  part_mismatch:["Сонгосон хэсэг зурагт харагдаж буй хэсэгтэй тохирохгүй байна.","Зурагт байгаа хэсгийг сонгоод одоогийн зургаараа дахин шалгаарай."],
+  no_visible_symptoms:["Энэ зурагт гэмтлийн тод шинж харагдсангүй. Энэ нь ургамал эрүүл гэсэн баталгаа биш.","Гэмтэл өөр хэсэгт байвал зөвхөн тэр хэсгийг ойроос авч нэмээрэй."],
+  rust:["Зэвийн төрөл ялгахад толбоны байрлал, эгнээ тод харагдах хэрэгтэй.","Ижил навчийг үзүүрээс уг хүртэл цэвэр гэрэлд харуулсан зураг нэмээрэй."],
+  wheat_head_views:["Түрүүний өнгө дангаараа өвчнийг ялгахад хүрэлцэхгүй байна.","Ижил түрүүний гэмтсэн хэсгийг ойроос аваарай. Бүтэн түрүү зурагт байхгүй бол тэр өнцгийг бас нэмээрэй."],
+  wheat_glume_detail:["Харласан хэсэг хэвээр байгаа хайрсны дотор байна. Энэ нь тоост харууны сонгодог шинж биш. Хатуу харуу зэрэг өөр шалтгаан байж болох ч энэ зургаар батлахгүй.","Гэмтсэн үрийн ойрын зураг байгаа бол нэмээрэй. Ижил зургийг дахин оруулах шаардлагагүй."],
+  wheat_stem_views:["Ишний зэвийг ялгахын тулд гэмтэл иш эсвэл навчны углуурганд, ямар хэлбэртэй байгааг харах хэрэгтэй.","Ижил ишийг бүтнээр нь, дараа нь гэмтсэн хэсгийг ойроос аваарай."],
+  grape_leaf_sides:["Навчны зөвхөн нэг талаас гуалах, хуурамч гуалалтыг найдвартай ялгахгүй.","Ижил навчны харагдаагүй талыг ойроос аваад нэмээрэй."],
+  onion_neck_and_leaf:["Харласан өнгө дангаараа харуу, хүзүүвчийн илжрэлийг ялгахгүй.","Сонгины хүзүү эсвэл навч дээр гэмтэл яг хаана байгааг харуулсан ойрын зураг нэмээрэй."],
+  potato_leaf_and_tuber:["Навч борлох, унжих шинж дангаараа фитофтор, цагирган илжрэлийг ялгахгүй.","Толбо байгаа бол ижил навчны ар талыг нэмээрэй. Булцуу өвчилсөн бол огтлолын зураг илүү тустай."]
 });
+const followUpPhoto = (reason) => {
+  const [why,nextPhoto] = photoGuidance[reason.followUp ?? (reason.rust?"rust":"default")];
+  return photoResult({
+    disease_name:reason.title ?? (reason.rust?"Зэв сэжигтэй, төрөл тодорхойгүй":"Онош тодорхойгүй"),
+    needsPhoto:true,followUp:reason.followUp,description:reason.observation??"",why,nextPhoto,source:"needs_photo"
+  });
+};
 
 export function buildPhotoDiagnosis(prediction, crop, {part = "unclear", distinctPhotos = 1} = {}) {
   if (!prediction || typeof prediction !== "object") return null;
@@ -163,12 +185,19 @@ export function buildPhotoDiagnosis(prediction, crop, {part = "unclear", distinc
   const seen = evidence?.photo_part;
   const observation = typeof evidence?.observation === "string" ? evidence.observation.trim().slice(0,420) : "";
   const concrete = Object.hasOwn(PHOTO_PARTS,seen) && seen !== "unclear" && seen !== "whole";
-  if (!Object.hasOwn(PHOTO_PARTS,seen) || seen === "unclear" ||
-      (part !== "unclear" && part !== "whole" && part !== seen)) {
-    return followUpPhoto({});
+  if (!Object.hasOwn(PHOTO_PARTS,seen) || seen === "unclear") {
+    return followUpPhoto({followUp:"part_unclear"});
+  }
+  if (part !== "unclear" && part !== "whole" && part !== seen) {
+    return followUpPhoto({followUp:"part_mismatch"});
   }
   if (evidence.decision === "no_visible_symptoms") {
-    return followUpPhoto({}); // Lack of visible signs is not an all-clear.
+    return followUpPhoto({followUp:"no_visible_symptoms"}); // Lack of visible signs is not an all-clear.
+  }
+  if (crop === "wheat" && seen === "head" && observation &&
+      evidence.wheat_head_pattern === "dark_material_inside_glumes" &&
+      ["needs_photo","candidate"].includes(evidence.decision)) {
+    return followUpPhoto({title:"Түрүүний хайрсны завсар харласан байна",followUp:"wheat_glume_detail"});
   }
   const name = typeof prediction.disease_name === "string" ? prediction.disease_name.trim() : "";
   const terms = (name + " " + String(prediction.pathogen ?? "")).toLowerCase();
@@ -181,8 +210,8 @@ export function buildPhotoDiagnosis(prediction, crop, {part = "unclear", distinc
   // In the named wheat flow, structured visible signs can supply a provisional
   // candidate even when the free-text diagnosis is blank. An explicit competing
   // caption is never silently overridden. These are same-model cues, not proof.
-  if (crop === "wheat" && part === seen && concrete && observation && evidence.decision === "candidate" && !name) {
-    const leafCandidate = seen === "leaf" && evidence.layout_visible === true && evidence.rust_sign === "pigmented_pustules";
+  if (crop === "wheat" && concrete && observation && evidence.decision === "candidate" && !name) {
+    const leafCandidate = seen === "leaf" && part === seen && evidence.layout_visible === true && evidence.rust_sign === "pigmented_pustules";
     const signCandidate = leafCandidate && evidence.wheat_rust_pattern === "scattered" ? "leaf_rust" :
       leafCandidate && evidence.wheat_rust_pattern === "parallel_stripes" ? "stripe_rust" :
       seen === "head" && evidence.wheat_head_pattern === "exposed_black_spore_mass" ? "wheat_loose_smut" : null;
@@ -193,8 +222,11 @@ export function buildPhotoDiagnosis(prediction, crop, {part = "unclear", distinc
     }
   }
   const visual = screenDiagnosis(prediction,crop,{distinctPhotos});
-  if (visual.status === "needs_photo") return followUpPhoto(visual);
-  if (!name || !observation || !concrete || evidence.decision !== "candidate") return followUpPhoto({});
+  const wheatHead = crop === "wheat" && seen === "head";
+  if (visual.status === "needs_photo") return followUpPhoto({ ...visual, observation:concrete?observation:"" });
+  if (!name || !observation || !concrete || evidence.decision !== "candidate") {
+    return followUpPhoto({followUp:wheatHead?"wheat_head_views":undefined,observation:concrete?observation:""});
+  }
   if (["wheat_loose_smut","wheat_head_blight"].includes(visual.candidate) && seen !== "head") {
     return followUpPhoto({followUp:"wheat_head_views"});
   }
