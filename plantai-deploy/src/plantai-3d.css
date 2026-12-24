@@ -1,0 +1,93 @@
+/* Visual skin only. Existing active states, events, storage and navigation live in PlantAI.jsx. */
+.plant3d {
+  --bg:#0b1412; --bg2:#101d19; --bg3:#182822; --card:#14241f;
+  --border:#2b473b; --border2:#3c5d4e; --g:#a4f2a4; --g2:#38875e;
+  --g3:#2c734e; --gold:#efd495; --t:#f2f7ed; --t2:#c1d6ca;
+  --t3:#a0bbae; --red:#fa8c8c;
+  background:
+    radial-gradient(ellipse at 76% 8%,#1b3726 0,transparent 36rem),
+    radial-gradient(ellipse at 4% 42%,#132b24 0,transparent 32rem),var(--bg);
+  letter-spacing:.005em; color-scheme:dark; font-family:"Noto Sans",system-ui,sans-serif;
+}
+.plant3d .nav {min-height:63px;padding-left:max(calc(17px + var(--sal)),calc((100% - 1138px)/2 + 16px));padding-right:max(calc(17px + var(--sar)),calc((100% - 1138px)/2 + 16px));background:#0d1915eb;border-bottom:1px solid #355141;box-shadow:0 8px 32px #080e0c55;gap:12px}
+.plant3d .nav-desk>.btn {min-height:36px;padding:6px 9px!important;font-size:12px!important;white-space:nowrap}
+.plant3d-brand {align-items:center;display:flex;gap:10px;flex-shrink:0}
+.plant3d-brand-icon {display:grid;place-items:center;width:35px;height:35px;border-radius:11px;background:linear-gradient(150deg,#daf69d,#93e4a0 54%,#59ba84);color:#102b1b;border:1px solid #d0ffa4;box-shadow:0 3px 0 #31674a,0 8px 18px #79e7a42d,inset 0 1px 1px #f0ffd0}
+.plant3d-brand-icon svg {width:22px;height:22px}
+.plant3d-brand-word {color:#eff9eb;font-size:19px;font-weight:850;letter-spacing:-.055em}
+.plant3d-brand-word strong {color:#a5efa4}
+.plant3d .glass {background:linear-gradient(152deg,#192c25,#13241f 51%,#101d19);border:1px solid var(--border);border-top-color:#436154;border-radius:20px;box-shadow:inset 0 1px 0 #b4f9c913,0 4px 0 #090f0d,0 12px 27px #050b0956;min-width:0}
+.plant3d .overlay {background:#070f0cbd}
+.plant3d .overlay>.glass {box-shadow:inset 0 1px 0 #b4f9c922,0 24px 64px #0009}
+.plant3d .btn {transition:transform .19s ease,border-color .19s ease,background .19s ease,box-shadow .19s ease}
+.plant3d .btn-g {color:#102618;background:linear-gradient(157deg,#d8f6a1,#a4eda4 60%,#72cc91);border:1px solid #c1f5b0;box-shadow:0 3px 0 #37694c,0 7px 18px #69e1972c,inset 0 1px 0 #f0ffd2}
+.plant3d .btn-o {background:#395d4c21;border-color:#4b6b5a;color:#d6e8db}
+.plant3d .btn:focus-visible,.plant3d input:focus-visible,.plant3d select:focus-visible,.plant3d a:focus-visible,.plant3d summary:focus-visible,.plant3d .tabbar button:focus-visible {outline:2px solid #d9ffb0;outline-offset:3px}
+.plant3d .plant3d-hero {position:relative;isolation:isolate;overflow:hidden;max-width:1106px;margin:22px auto 0;padding:32px 42px;min-height:326px;display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1fr);align-items:center;gap:16px;border-radius:24px;border:1px solid #436350;border-top-color:#60836c;box-shadow:inset 0 1px 0 #c4ffd62a,0 5px 0 #09140e,0 18px 44px #050b0990;background:
+    radial-gradient(ellipse at 73% 56%,#36604674 0,transparent 54%),
+    linear-gradient(104deg,#152a21 15%,#1c3829 54%,#12221c 100%);}
+.plant3d-hero::before {content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:repeating-linear-gradient(0deg,#ade5ba0c 0 1px,transparent 1px 32px),repeating-linear-gradient(90deg,#ade5ba0c 0 1px,transparent 1px 32px);mask-image:linear-gradient(95deg,transparent 2%,#000 78%)}
+.plant3d-hero-copy {position:relative;z-index:1}
+.plant3d-kicker {font-size:11px;text-transform:uppercase;font-weight:800;letter-spacing:.15em;color:#c4efa3;display:flex;align-items:center;gap:8px;margin:0 0 13px}
+.plant3d-kicker::before {content:"";display:block;width:7px;height:7px;border-radius:2px;background:#c5f796;box-shadow:0 0 16px #aefb9a9a;transform:rotate(45deg)}
+.plant3d-title {font-size:clamp(34px,4.45vw,59px);line-height:1.02;letter-spacing:-.064em;font-weight:850;color:#f3faed}
+.plant3d-title span {display:block;color:#baf5ad;text-shadow:0 2px 0 #2d6545,0 8px 29px #91e29a37}
+.plant3d-intro {margin-top:15px;font-size:14px;line-height:1.6;color:#c1d9cc;max-width:41ch}
+.plant3d-hero .plant3d-tags {display:flex;flex-wrap:wrap;gap:7px;margin-top:19px}
+.plant3d .chip {padding:6px 10px;border-radius:7px;background:#0d1b16b8;border-color:#4c725d;color:#d5e7d8;font-size:11px;box-shadow:inset 0 1px 0 #d8ffcb16}
+.plant3d-visual {position:relative;align-self:stretch;display:grid;place-items:center;min-width:0;min-height:245px;pointer-events:none}
+.plant3d-visual img {position:absolute;display:block;width:125%;max-width:650px;left:50%;top:50%;transform:translate(-48%,-51%);filter:drop-shadow(0 12px 18px #07181065);animation:plant-drift 7s ease-in-out infinite}
+@keyframes plant-drift {50%{transform:translate(-48%,-53%)}}
+.plant3d-visual-cap {position:absolute;right:2px;bottom:0;color:#c2cda0;font-size:9px;letter-spacing:.16em;text-transform:uppercase;border-bottom:1px solid #6c8064;padding-bottom:5px}
+.plant3d .atabs {width:min(100%,1138px);margin:22px auto 0;display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px!important;padding:0 16px 18px!important}
+.plant3d .atabs>.btn {position:relative;isolation:isolate;max-width:none!important;min-width:0;min-height:59px;justify-content:flex-start!important;align-items:center;gap:9px!important;border-radius:13px!important;padding:10px 12px!important;text-align:left;font-size:12px!important;line-height:1.25;border:1px solid #436154;background:linear-gradient(157deg,#243a2f,#16271f)!important;color:#dcebdd!important;box-shadow:inset 0 1px 0 #c3ffbc17,0 4px 0 #0a130e,0 7px 15px #050d0a62}
+.plant3d .atabs>.btn[data-current="true"] {background:linear-gradient(153deg,#d5f4a1,#9de1a5)!important;color:#123224!important;border-color:#c3f4af;box-shadow:inset 0 1px 0 #f4ffdb,0 4px 0 #3d7354,0 7px 24px #7ce39833}
+.plant3d-module-no {display:inline-grid;place-items:center;min-width:28px;height:28px;color:#bbdfac;font-size:10px;font-variant-numeric:tabular-nums;font-weight:850;border-radius:7px;background:#14271e;border:1px solid #4c6956}
+.plant3d [data-current="true"] .plant3d-module-no {color:#193322;background:#426e4633;border-color:#3e784944}
+.plant3d-workspace {width:min(100%,920px);margin:0 auto;padding:0 16px 36px;min-width:0}
+.plant3d-workspace>.up>h2 {margin-top:17px}
+.plant3d .plant3d-diagnosis-card {padding:14px!important;border-radius:19px}
+.plant3d .plant3d-diagnosis-card .upload {padding:21px 18px;min-height:116px;position:relative;display:grid;align-items:center;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;text-align:left;border:1px dashed #60856c;overflow:hidden;isolation:isolate;background:
+    radial-gradient(ellipse at 7% 12%,#92dcb52a,transparent 49%),
+    repeating-linear-gradient(90deg,transparent 0 31px,#a5dfae10 31px 32px),
+    repeating-linear-gradient(0deg,#0f201a 0 30px,#263d30 31px 32px);}
+.plant3d .plant3d-diagnosis-card .upload:hover {border-color:#b5eea0;box-shadow:inset 0 0 28px #a8f5b01e}
+.plant3d-camera {display:grid;place-items:center;width:60px;height:60px;border-radius:15px;color:#c8f5ab;background:linear-gradient(146deg,#41654d,#253f32 63%,#162b22);border:1px solid #5e8767;box-shadow:inset 0 1px 0 #b6ffb541,0 4px 0 #0d1914,0 10px 22px #060b08aa;transform:rotate(-5deg)}
+.plant3d-camera svg {width:29px;height:29px}
+.plant3d-upload-label {color:#edf8eb;font-weight:850;font-size:18px;letter-spacing:-.025em;margin-bottom:5px}
+.plant3d-upload-hint {color:#b5ccbd;font-size:12px;line-height:1.5}
+.plant3d-upload-affordance {color:#bbefa9;background:#203b2b;border:1px solid #4b7255;border-radius:8px;padding:7px 11px;font-size:11px;font-weight:750;white-space:nowrap}
+.plant3d .plant3d-diagnosis-card .mob-only {grid-column:1 / -1;margin-top:0!important}
+.plant3d .tabbar {background:#10201bef;border-color:#456352;box-shadow:0 -10px 30px #050d0977}
+.plant3d .tabbar button.on {border-radius:10px;background:#304b37;box-shadow:inset 0 1px 0 #83c39136}
+.plant3d select {background:#14271e;color:#edf6ea;border:1px solid #4d6a57;border-radius:8px;padding:8px;max-width:100%;font:inherit}
+@media (max-width:1140px) {.plant3d .plant3d-hero {margin-inline:16px}}
+@media (max-width:850px) {.plant3d .nav-desk>.btn{font-size:11px!important;padding-inline:5px!important}.plant3d .plant3d-hero{padding:26px 27px}.plant3d .atabs>.btn{font-size:11px!important}}
+@media (max-width:730px) {.plant3d .nav-desk{display:none!important}.plant3d .nav-mob,.plant3d .tabbar,.plant3d .mob-only{display:flex}.plant3d{padding-bottom:calc(68px + var(--sab))}.plant3d .tabbar button{min-height:45px}}
+@media (max-width:640px) {
+  .plant3d .nav {min-height:55px}
+  .plant3d .plant3d-hero {grid-template-columns:minmax(0,1fr);gap:0;padding:17px 18px 15px;min-height:0;margin:12px 12px 0}
+  .plant3d-title {font-size:clamp(30px,8vw,43px);line-height:1.02}
+  .plant3d-title span {display:inline}
+  .plant3d-kicker {margin-bottom:8px;font-size:10px}
+  .plant3d-intro {margin-top:9px;font-size:12.5px}
+  .plant3d-visual {min-height:158px}
+  .plant3d-visual img {max-width:340px;width:117%;transform:translate(-50%,-51%);animation:none}
+  .plant3d-visual-cap {right:0;bottom:0;font-size:8px}
+  .plant3d-hero .plant3d-tags {margin-top:9px;gap:5px}
+  .plant3d-hero .chip {padding:4px 7px;font-size:10px}
+  .plant3d .atabs {grid-template-columns:repeat(2,minmax(0,1fr));margin-top:14px;padding:0 12px 13px!important;gap:7px!important}
+  .plant3d .atabs>.btn {min-height:48px;padding:7px 8px!important;gap:5px!important}
+  .plant3d-module-no {min-width:22px;height:22px}
+  .plant3d-workspace {padding-inline:12px}
+  .plant3d .plant3d-diagnosis-card {padding:9px!important}
+  .plant3d .plant3d-diagnosis-card .upload {padding:13px 11px;gap:10px;grid-template-columns:auto minmax(0,1fr)}
+  .plant3d-camera {height:44px;width:44px;border-radius:11px}
+  .plant3d-camera svg {height:23px;width:23px}
+  .plant3d-upload-affordance {display:none}
+  .plant3d-upload-label {font-size:15px}
+}
+@media(prefers-reduced-motion:reduce) {
+  .plant3d .up,.plant3d .hovlift,.plant3d .pbadge,.plant3d .vbadge,.plant3d .btn,.plant3d .plant3d-visual img {animation:none!important;transition:none!important}
+  .plant3d .hovlift:hover,.plant3d .dc:hover,.plant3d .btn:hover {transform:none}
+}

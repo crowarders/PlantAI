@@ -1,3 +1,5 @@
+import skin3d from "./plantai-3d.css?raw";
+import fieldArt from "./plantai-field.svg";
 import { useState, useRef, useEffect } from "react";
 import { App as CapApp } from "@capacitor/app";
 import { isNative, api, setToken, openExternal, API_BASE } from "./platform.js";
@@ -874,14 +876,14 @@ JSON: {"disease_name":"","pathogen":"","visual_evidence":${VISUAL_EVIDENCE_SCHEM
 
   /* ═══════════ RENDER ═══════════ */
   return (
-    <div className="app">
-      <style>{CSS}</style>
+    <div className="app plant3d">
+      <style>{CSS + skin3d}</style>
 
       {/* NAV */}
       <div className="nav">
-        <div style={{display:"flex",alignItems:"center",gap:8}}>
-          <span style={{fontSize:22,cursor:"pointer"}} onClick={()=>setTab("diagnose")}>🌿</span>
-          <span style={{fontFamily:"'Playfair Display',serif",fontSize:18,fontWeight:700,color:"var(--g)",cursor:"pointer"}} onClick={()=>setTab("diagnose")}>PlantAI</span>
+        <div className="plant3d-brand">
+          <span className="plant3d-brand-icon" style={{cursor:"pointer"}} onClick={()=>setTab("diagnose")} aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="M12 21c1-5 0-9 5-14m-5 12C6 17 4 13 5 8c5 0 8 3 7 9m1-3c0-6 3-9 7-10 1 5-2 9-7 10"/></svg></span>
+          <span className="plant3d-brand-word" style={{cursor:"pointer"}} onClick={()=>setTab("diagnose")}>Plant<strong>AI</strong></span>
           {isPrem&&<span className={isVip?"vbadge":"pbadge"}>{isVip?"VIP":"PREMIUM"}</span>}
         </div>
         <div className="nav-desk" style={{display:"flex",alignItems:"center",gap:4}}>
@@ -920,32 +922,32 @@ JSON: {"disease_name":"","pathogen":"","visual_evidence":${VISUAL_EVIDENCE_SCHEM
       </div>
 
       {/* HERO */}
-      {(tab==="diagnose"||tab==="soil"||tab==="weed"||tab==="pest")&&<div className="up hero" style={{position:"relative",textAlign:"center",padding:"34px 16px 16px",overflow:"hidden"}}>
-        <div className="orb" style={{width:260,height:260,background:"rgba(74,222,128,.16)",top:-90,left:"12%"}}/>
-        <div className="orb" style={{width:220,height:220,background:"rgba(251,191,36,.12)",top:-60,right:"10%",animationDelay:"2s"}}/>
-        <div style={{position:"relative",zIndex:1}}>
-          <div className="float hero-big" style={{fontSize:52,lineHeight:1}}>🌱</div>
-          <h1 className="gradtxt hero-big" style={{fontFamily:"'Playfair Display',serif",fontSize:38,fontWeight:700,marginTop:4}}>PlantAI</h1>
-          <p className="hero-tag" style={{color:"var(--t)",fontSize:16,fontWeight:600,marginTop:8,maxWidth:520,marginInline:"auto"}}>Ургамлын зургаа оруулж, харагдах шинж тэмдэгт үндэслэсэн урьдчилсан дүгнэлт аваарай.</p>
-          <p className="hero-big" style={{color:"var(--t2)",fontSize:13,marginTop:6}}>Монголын тариаланчдын AI туслах • Зурагт үндэслэсэн урьдчилсан дүгнэлт</p>
-          <div className="hero-big" style={{display:"flex",flexWrap:"wrap",gap:8,justifyContent:"center",marginTop:14}}>
-            <span className="chip">✅ {allD.length} өвчний лавлах</span>
-            <span className="chip">📷 Зургаар шинжилнэ</span>
-            <span className="chip">🌐 Бүрэн Монголоор</span>
-            <span className="chip">🌾 {Object.keys(DB).length} таримал</span>
+      {(tab==="diagnose"||tab==="soil"||tab==="weed"||tab==="pest")&&<div className="up plant3d-hero">
+        <div className="plant3d-hero-copy">
+          <p className="plant3d-kicker">Тариаланчийн AI туслах</p>
+          <h1 className="plant3d-title">Талбайн шинжийг <span>зургаар таниарай.</span></h1>
+          <p className="plant3d-intro">Ургамлын зургаа оруулж, харагдах шинж тэмдэгт үндэслэсэн урьдчилсан дүгнэлт аваарай.</p>
+          <div className="plant3d-tags">
+            <span className="chip">{allD.length} өвчний лавлах</span>
+            <span className="chip">{Object.keys(DB).length} таримал</span>
+            <span className="chip">Бүрэн Монголоор</span>
           </div>
+        </div>
+        <div className="plant3d-visual" aria-hidden="true">
+          <img src={fieldArt} alt="" width="680" height="420" style={{height:"auto"}} decoding="async" draggable="false"/>
+          <span className="plant3d-visual-cap">Талбайн дүрслэл</span>
         </div>
       </div>}
 
       {/* TABS */}
       {(tab==="diagnose"||tab==="soil"||tab==="weed"||tab==="pest")&&<div className="atabs" style={{display:"flex",justifyContent:"center",gap:8,padding:"0 16px 14px",flexWrap:"wrap"}}>
-        <button className="btn" onClick={()=>setTab("diagnose")} style={{flex:1,maxWidth:220,padding:"12px 16px",fontSize:14,fontWeight:600,background:tab==="diagnose"?"var(--g3)":"var(--bg3)",color:tab==="diagnose"?"#fff":"var(--t3)",borderRadius:12,display:"flex",alignItems:"center",justifyContent:"center",gap:6}}>🔬 Ургамлын өвчин оношлогоо</button>
-        <button className="btn" onClick={()=>setTab("soil")} style={{flex:1,maxWidth:220,padding:"12px 16px",fontSize:14,fontWeight:600,background:tab==="soil"?"linear-gradient(135deg,#854d0e,#a16207)":"var(--bg3)",color:tab==="soil"?"#fff":"var(--t3)",borderRadius:12,display:"flex",alignItems:"center",justifyContent:"center",gap:6}}>🌍 Хөрсний шинжилгээ</button>
-        <button className="btn" onClick={()=>setTab("weed")} style={{flex:1,maxWidth:220,padding:"12px 16px",fontSize:14,fontWeight:600,background:tab==="weed"?"linear-gradient(135deg,#b91c1c,#dc2626)":"var(--bg3)",color:tab==="weed"?"#fff":"var(--t3)",borderRadius:12,display:"flex",alignItems:"center",justifyContent:"center",gap:6}}>🍃 Хог ургамал таних</button>
-        <button className="btn" onClick={()=>setTab("pest")} style={{flex:1,maxWidth:220,padding:"12px 16px",fontSize:14,fontWeight:600,background:tab==="pest"?"linear-gradient(135deg,#c2410c,#ea580c)":"var(--bg3)",color:tab==="pest"?"#fff":"var(--t3)",borderRadius:12,display:"flex",alignItems:"center",justifyContent:"center",gap:6}}>🐛 Хортон шавж таних</button>
+        <button className="btn" data-current={tab==="diagnose"} aria-pressed={tab==="diagnose"} onClick={()=>setTab("diagnose")} style={{flex:1,maxWidth:220,padding:"12px 16px",fontSize:14,fontWeight:600,background:tab==="diagnose"?"var(--g3)":"var(--bg3)",color:tab==="diagnose"?"#fff":"var(--t3)",borderRadius:12,display:"flex",alignItems:"center",justifyContent:"center",gap:6}}><span className="plant3d-module-no" aria-hidden="true">01</span><span>Ургамлын өвчин оношлогоо</span></button>
+        <button className="btn" data-current={tab==="soil"} aria-pressed={tab==="soil"} onClick={()=>setTab("soil")} style={{flex:1,maxWidth:220,padding:"12px 16px",fontSize:14,fontWeight:600,background:tab==="soil"?"linear-gradient(135deg,#854d0e,#a16207)":"var(--bg3)",color:tab==="soil"?"#fff":"var(--t3)",borderRadius:12,display:"flex",alignItems:"center",justifyContent:"center",gap:6}}><span className="plant3d-module-no" aria-hidden="true">02</span><span>Хөрсний шинжилгээ</span></button>
+        <button className="btn" data-current={tab==="weed"} aria-pressed={tab==="weed"} onClick={()=>setTab("weed")} style={{flex:1,maxWidth:220,padding:"12px 16px",fontSize:14,fontWeight:600,background:tab==="weed"?"linear-gradient(135deg,#b91c1c,#dc2626)":"var(--bg3)",color:tab==="weed"?"#fff":"var(--t3)",borderRadius:12,display:"flex",alignItems:"center",justifyContent:"center",gap:6}}><span className="plant3d-module-no" aria-hidden="true">03</span><span>Хог ургамал таних</span></button>
+        <button className="btn" data-current={tab==="pest"} aria-pressed={tab==="pest"} onClick={()=>setTab("pest")} style={{flex:1,maxWidth:220,padding:"12px 16px",fontSize:14,fontWeight:600,background:tab==="pest"?"linear-gradient(135deg,#c2410c,#ea580c)":"var(--bg3)",color:tab==="pest"?"#fff":"var(--t3)",borderRadius:12,display:"flex",alignItems:"center",justifyContent:"center",gap:6}}><span className="plant3d-module-no" aria-hidden="true">04</span><span>Хортон шавж таних</span></button>
       </div>}
 
-      <div style={{maxWidth:680,margin:"0 auto",padding:"0 16px 36px"}}>
+      <div className="plant3d-workspace">
 
         {/* ══════ DIAGNOSE ══════ */}
         {tab==="diagnose"&&(
@@ -953,7 +955,7 @@ JSON: {"disease_name":"","pathogen":"","visual_evidence":${VISUAL_EVIDENCE_SCHEM
             {!result?(
               <>
                 {/* Image upload */}
-                <div className="glass" style={{padding:20,marginBottom:12}}>
+                <div className="glass plant3d-diagnosis-card" style={{padding:20,marginBottom:12}}>
                   <input type="file" ref={fRef} accept="image/*" onChange={e=>{handleImage(e.target.files?.[0]);e.target.value="";}} style={{display:"none"}}/>
                   {img?(
                     <div>
@@ -965,9 +967,12 @@ JSON: {"disease_name":"","pathogen":"","visual_evidence":${VISUAL_EVIDENCE_SCHEM
                     </div>
                   ):(
                     <div className="upload" onClick={()=>fRef.current?.click()}>
-                      <div style={{fontSize:48,marginBottom:8}}>📷</div>
-                      <div style={{color:"var(--g)",fontSize:16,fontWeight:600,marginBottom:4}}>Ургамлын зургаа оруулна уу</div>
-                      <div style={{color:"var(--t3)",fontSize:12}}>Өвчилсөн навч, иш, жимс, булцууны зураг</div>
+                      <span className="plant3d-camera" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M3 8a2 2 0 0 1 2-2h3l2-2h4l2 2h3a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><circle cx="12" cy="13" r="3.5"/><path d="M17.7 9h.1"/></svg></span>
+                      <div>
+                        <div className="plant3d-upload-label">Ургамлын зургаа оруулна уу</div>
+                        <div className="plant3d-upload-hint">Өвчилсөн навч, иш, жимс, булцууны зураг</div>
+                      </div>
+                      <span className="plant3d-upload-affordance" aria-hidden="true">Зураг сонгох ↗</span>
                       <PhotoButtons onPick={handleImage} galleryRef={fRef}/>
                     </div>
                   )}
