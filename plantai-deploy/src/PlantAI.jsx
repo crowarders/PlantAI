@@ -308,6 +308,7 @@ export default function PlantAI(){
   const extraSelection=useRef(0);
   const extraRef=useRef(null);
   const [loading,setLoading]=useState(false);
+  const activeDiagnosis=useRef(null);
   const [result,setResult]=useState(null);
   const [hist,setHist]=useState(loadHist);
   useEffect(()=>{try{localStorage.setItem(HIST_KEY,JSON.stringify(hist));}catch{/* дүүрсэн */}},[hist]);
@@ -401,15 +402,16 @@ export default function PlantAI(){
     }catch(e){setErr("Холболтын алдаа: интернэт холболтоо шалгана уу");}
   };
   const logout=async()=>{
-    try{await api("/api/auth/logout",{method:"POST",credentials:"include"});}catch{}
-    setToken(null);setUser(null);setResult(null);setHist([]);setModal(null);
+    const signout=api("/api/auth/logout",{method:"POST",credentials:"include"}).catch(()=>{});
+    resetDiag();setToken(null);setUser(null);setHist([]);setModal(null);
+    await signout;
   };
 
   /* Нэвтрэлт, өдрийн хязгаар, AI үлдэгдлийн алдааг дахин оролдохгүй.
      Хэрэглэгчид харуулах мессежийг буцаана, бусад үед null. */
   const aiBlocked=async(resp)=>{
     if(resp.status===401){
-      setToken(null);setUser(null);setModal("login");
+      invalidateDiagnosis();setToken(null);setUser(null);setModal("login");
       return "Нэвтрэлтийн хугацаа дууссан байна. Дахин нэвтэрнэ үү.";
     }
     if(resp.status===429||resp.status===503){
@@ -432,7 +434,7 @@ export default function PlantAI(){
       const r=await api("/api/auth/delete-account",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:delPw})});
       const data=await r.json().catch(()=>({}));
       if(!r.ok){setDelErr(data.error||"Устгахад алдаа гарлаа");setDelBusy(false);return;}
-      setToken(null);setUser(null);setResult(null);setHist([]);setDelPw("");setModal("deleted");
+      resetDiag();setToken(null);setUser(null);setHist([]);setDelPw("");setModal("deleted");
     }catch(e){setDelErr("Холболтын алдаа: интернэт холболтоо шалгана уу");}
     setDelBusy(false);
   };
@@ -674,7 +676,11 @@ export default function PlantAI(){
     setPestLoading(false);
   };
 
+  const invalidateDiagnosis=()=>{
+    activeDiagnosis.current=null;setLoading(false);setProgress("");setDiagnosisError("");
+  };
   const clearExtraPhoto=()=>{
+    invalidateDiagnosis();
     extraSelection.current++;setExtraImg(null);setExtraPhotoPending(false);setExtraPhotoError("");
     if(extraRef.current)extraRef.current.value="";
   };
@@ -739,7 +745,8 @@ export default function PlantAI(){
   const handleExtraImage=async(file)=>{
     if(!file)return;
     const selection=++extraSelection.current;
-    setExtraPhotoPending(true);setExtraPhotoError("");setExtraImg(null);
+    invalidateDiagnosis();
+    setExtraPhotoPending(true);setExtraPhotoError("");
     try{
       // Together with the primary photo, the encoded images are at most 3.6 MB.
       const prepared=await prepareDiagnosisImage(file,1_100_000);
@@ -778,8 +785,10 @@ export default function PlantAI(){
   /* ═══ DIAGNOSE ═══ */
   const [progress,setProgress]=useState("");
   const diagnose=async()=>{
-    if(!img||loading||extraPhotoPending)return;
+    if(!img||activeDiagnosis.current||loading||imagePending||extraPhotoPending)return;
     if(!user)return setModal("login");
+    const request={};activeDiagnosis.current=request;
+    const current=()=>activeDiagnosis.current===request;
     setLoading(true);setResult(null);setDiagnosisError("");setProgress("Зургийг бэлдэж байна...");
 
     const cropReference = crop&&DB[crop]
@@ -794,7 +803,7 @@ ${VISUAL_EVIDENCE_RULES}`;
 Таримал: ${DB[crop]?.name??"сонгоогүй"}. Хэрэглэгчийн сонгосон хэсэг: ${PHOTO_PARTS[partForRequest]}.
 ${cropReference?"Харьцуулах лавлах:\n"+cropReference:"Лавлахаас нэр тааж бөглөх хэрэггүй."}
 JSON: {"disease_name":"","pathogen":"","visual_evidence":${VISUAL_EVIDENCE_SCHEMA}}
-Эхлээд photo_part, observation ба зурагт тохирох шинжийн талбаруудыг бөглө. Ургамлын хэсэг, шинж тод боловч Монгол нэрэнд эргэлзвэл ажиглалтаа үлдээж disease_name, pathogen хоосон байж болно. Тод шинж зурагт үнэхээр харагдвал decision="candidate"; зураг хэрэгтэй бол "needs_photo". Жишээний утгуудыг хуулалгүй энэ зургаа үнэл.`;
+Эхлээд photo_part, observation ба зурагт тохирох шинжийн талбаруудыг бөглө. Онош тодорхойгүй үед ч observation-д зөвхөн бодитоор ялгарч байгаа шинжийг бич; огт ялгарахгүй бол хоосон үлдээ. Ургамлын хэсэг, шинж тод боловч Монгол нэрэнд эргэлзвэл ажиглалтаа үлдээж disease_name, pathogen хоосон байж болно. Тод ялгах шинж зурагт үнэхээр харагдвал decision="candidate"; зураг хэрэгтэй бол "needs_photo". Жишээний утгуудыг хуулалгүй энэ зургаа үнэл.`;
 
     const imgData=img.split(",")[1];
     const mt=img.startsWith("data:image/png")?"image/png":img.startsWith("data:image/webp")?"image/webp":"image/jpeg";
@@ -823,10 +832,19 @@ JSON: {"disease_name":"","pathogen":"","visual_evidence":${VISUAL_EVIDENCE_SCHEM
             ]}]
           }),
         });
+        if(!current())return;
+        // The shared 401 handler invalidates the active request; keep a useful retry message.
+        if(resp.status===401){
+          const reason=await aiBlocked(resp);
+          setDiagnosisError(reason);
+          return;
+        }
         const blocked=await aiBlocked(resp);
+        if(!current())return;
         if(blocked){fallback=resp.status===503?"Оношилгооны үйлчилгээ түр ажиллахгүй байна. Энэ нь таны зургийн алдаа биш.":blocked;break;}
         if(!resp.ok){fallback="Оношилгооны үйлчилгээ хүсэлтийг боловсруулж чадсангүй. Дараа дахин оролдоно уу.";break;}
         const data=await resp.json();
+        if(!current())return;
         if(data.error){fallback="Оношилгооны үйлчилгээ түр ажиллахгүй байна.";break;}
         const text=(data.content||[]).map(c=>c.text||"").join("");
         if(!text){fallback="Хоосон хариулт ирлээ";continue;}
@@ -837,6 +855,7 @@ JSON: {"disease_name":"","pathogen":"","visual_evidence":${VISUAL_EVIDENCE_SCHEM
       }
     }
 
+    if(!current())return;
     setProgress("");
 
     const res=buildPhotoDiagnosis(parsed,crop,{part:partForRequest,distinctPhotos:extraForRequest&&extraForRequest!==img?2:1});
@@ -844,13 +863,14 @@ JSON: {"disease_name":"","pathogen":"","visual_evidence":${VISUAL_EVIDENCE_SCHEM
       setResult(res);
       if(!res.needsPhoto){
         const thumb=await makeThumb(img);
+        if(!current())return;
         setHist(h=>[{...res,date:new Date().toLocaleString(),thumb},...h].slice(0,30));
         bumpStat("diagnoses");
       }
     }else{
       setDiagnosisError(fallback||"Оношилгооны хариуг уншиж чадсангүй. Дараа дахин оролдоно уу.");
     }
-    setLoading(false);
+    if(current()){activeDiagnosis.current=null;setLoading(false);}
   };
 
   const filtered=search?allD.filter(d=>(d.name+d.crop+d.pathogen+d.symptoms).toLowerCase().includes(search.toLowerCase())):allD;
@@ -959,7 +979,7 @@ JSON: {"disease_name":"","pathogen":"","visual_evidence":${VISUAL_EVIDENCE_SCHEM
                     <div>
                       <div style={{position:"relative",marginBottom:12}}>
                         <img src={img} alt="" style={{width:"100%",maxHeight:280,objectFit:"cover",borderRadius:12}}/>
-                        <button onClick={resetDiag} style={{position:"absolute",top:8,right:8,background:"rgba(0,0,0,.7)",color:"#fff",border:"none",borderRadius:8,padding:"4px 10px",cursor:"pointer",fontSize:12}}>✕</button>
+                        <button onClick={resetDiag} aria-label="Үндсэн зургийг арилгах" style={{position:"absolute",top:8,right:8,background:"rgba(0,0,0,.7)",color:"#fff",border:"none",borderRadius:8,padding:"4px 10px",cursor:"pointer",fontSize:12}}>✕</button>
                       </div>
                       <div style={{fontSize:12,color:"var(--g)",textAlign:"center"}}>✅ Зураг бэлэн</div>
                     </div>
@@ -981,7 +1001,7 @@ JSON: {"disease_name":"","pathogen":"","visual_evidence":${VISUAL_EVIDENCE_SCHEM
                     <div style={{fontSize:12,fontWeight:600,color:"var(--t2)",marginBottom:8}}>Таримал сонгох <span style={{fontWeight:400,color:"var(--t3)"}}>(заавал биш)</span></div>
                     <div style={{display:"flex",flexWrap:"wrap",gap:5}}>
                       {Object.entries(DB).map(([k,c])=>(
-                        <button key={k} onClick={()=>setCrop(crop===k?"":k)} style={{padding:"5px 12px",borderRadius:9,fontSize:12,border:"1px solid",borderColor:crop===k?"var(--g)":"var(--border)",background:crop===k?"rgba(74,222,128,.1)":"var(--bg2)",color:crop===k?"var(--g)":"var(--t3)",cursor:"pointer",fontFamily:"inherit"}}>{c.icon} {c.name}</button>
+                        <button key={k} onClick={()=>{invalidateDiagnosis();setResult(null);setCrop(crop===k?"":k);}} aria-pressed={crop===k} style={{padding:"5px 12px",borderRadius:9,fontSize:12,border:"1px solid",borderColor:crop===k?"var(--g)":"var(--border)",background:crop===k?"rgba(74,222,128,.1)":"var(--bg2)",color:crop===k?"var(--g)":"var(--t3)",cursor:"pointer",fontFamily:"inherit"}}>{c.icon} {c.name}</button>
                       ))}
                     </div>
                   </div>
@@ -990,7 +1010,7 @@ JSON: {"disease_name":"","pathogen":"","visual_evidence":${VISUAL_EVIDENCE_SCHEM
                 {img&&(
                   <div className="glass" style={{padding:14,marginBottom:12}}>
                     <label htmlFor="diagnosis-photo-part" style={{fontSize:13,display:"block",marginBottom:8}}>Зурагт ургамлын аль хэсэг гэмтсэн байна вэ?</label>
-                    <select id="diagnosis-photo-part" value={photoPart} disabled={loading} onChange={e=>setPhotoPart(e.target.value)} style={{marginBottom:12}}>
+                    <select id="diagnosis-photo-part" value={photoPart} disabled={loading} onChange={e=>{invalidateDiagnosis();setResult(null);setPhotoPart(e.target.value);}} style={{marginBottom:12}}>
                       {Object.keys(PHOTO_PARTS).map(k=><option key={k} value={k}>{PHOTO_PARTS[k]}</option>)}
                     </select>
                     <input type="file" ref={extraRef} accept="image/*" style={{display:"none"}} onChange={e=>{handleExtraImage(e.target.files?.[0]);e.target.value="";}}/>
@@ -998,13 +1018,13 @@ JSON: {"disease_name":"","pathogen":"","visual_evidence":${VISUAL_EVIDENCE_SCHEM
                     <p style={{fontSize:12,marginTop:8}}>Өвчилсөн хэсгийг бүтнээр нь болон шинж тэмдгийг ойроос авсан хоёр зураг тустай.</p>
                     {extraImg&&<><img src={extraImg} alt="Нэмэлт зураг" style={{maxWidth:120,maxHeight:90,verticalAlign:"middle"}}/> <button type="button" disabled={loading} className="btn btn-o" onClick={clearExtraPhoto}>Хасах</button></>}
                     {extraPhotoPending&&<p role="status">Нэмэлт зургийг бэлдэж байна…</p>}
-                    {extraPhotoError&&<p role="alert">{extraPhotoError}</p>}
+                    {extraPhotoError&&<p role="alert">{extraPhotoError}{extraImg?" Өмнөх нэмэлт зураг хэвээр байна.":""}</p>}
                   </div>
                 )}
 
                 {/* Diagnose button */}
                 {img&&(
-                  <button className="btn btn-g" onClick={diagnose} disabled={loading||extraPhotoPending} style={{width:"100%",padding:14,fontSize:15,display:"flex",alignItems:"center",justifyContent:"center",gap:8,animation:!loading?"pulse 2s infinite":"none"}}>
+                  <button className="btn btn-g" onClick={diagnose} disabled={loading||imagePending||extraPhotoPending} style={{width:"100%",padding:14,fontSize:15,display:"flex",alignItems:"center",justifyContent:"center",gap:8,animation:!loading?"pulse 2s infinite":"none"}}>
                     {loading?(<><span className="loader"/> {progress||"Зургийг шинжилж байна..."}</>):"🔬 Оношлогоо хийх"}
                   </button>
                 )}
@@ -1034,9 +1054,10 @@ JSON: {"disease_name":"","pathogen":"","visual_evidence":${VISUAL_EVIDENCE_SCHEM
                   {result.provisional&&<p style={{fontSize:13,marginBottom:10}}>Зурагт үндэслэсэн урьдчилсан онош. Арга хэмжээ авахаас өмнө агрономичоор баталгаажуулна уу.</p>}
                   {result.needsPhoto&&(
                     <div role="status">
-                      <p style={{fontSize:14,lineHeight:1.6,marginBottom:10}}>{result.followUp==="wheat_head_views" ? "Ижил ургамлын түрүүг бүтнээр нь, дараа нь гэмтсэн түрүүхэйнүүдийг өдрийн гэрэлд ойроос аваарай." : result.followUp==="grape_leaf_sides" ? "Ижил навчны дээд ба ар талыг өдрийн гэрэлд тус тусад нь ойроос аваарай." : result.followUp==="onion_neck_and_leaf" ? "Сонгиныг бүтнээр нь, дараа нь хүзүү эсвэл навч дээрх гэмтлийг тод харагдахаар ойроос аваарай." : result.followUp==="potato_leaf_and_tuber" ? "Толботой навчны дээд ба ар талыг тусад нь ойроос аваарай. Хэрэв булцууны огтлолын зураг байгаа бол хавсаргаарай." : "Өдрийн гэрэлд нэг зургийг өвчилсөн хэсэг бүтнээрээ харагдахаар, нөгөөг шинж тэмдэг тод харагдахаар ойроос аваарай."}</p>
-                      {result.followUp==="wheat_stem_views"&&<p style={{fontSize:13,marginBottom:8}}>Ижил ургамлын иш, навчны углуургыг бүтнээр нь, дараа нь гэмтсэн хэсгийг ойроос аваарай.</p>}
-                      <button className="btn btn-o" onClick={()=>setResult(null)}>Зургаа нэмэх эсвэл солих</button>
+                      {result.description&&<p style={{fontSize:14,lineHeight:1.6,marginBottom:10}}><strong>Зурагт:</strong> {result.description}</p>}
+                      <p style={{fontSize:14,lineHeight:1.6,marginBottom:10}}><strong>{result.followUp==="no_visible_symptoms"?"Тайлбар:":"Яагаад тодорхойгүй вэ?"}</strong> {result.why}</p>
+                      <p style={{fontSize:14,lineHeight:1.6,marginBottom:10}}><strong>Дараагийн алхам:</strong> {result.nextPhoto}</p>
+                      <button className="btn btn-o" onClick={()=>setResult(null)}>{result.followUp==="part_mismatch"?"Хэсгийн сонголтоо засах":result.followUp==="no_visible_symptoms"?"Өөр шинж байвал зураг нэмэх":"Зургаа нэмэх эсвэл солих"}</button>
                     </div>
                   )}
                   {result.pathogen&&(
@@ -1045,7 +1066,7 @@ JSON: {"disease_name":"","pathogen":"","visual_evidence":${VISUAL_EVIDENCE_SCHEM
                       {result.confidence>0&&<span style={{marginLeft:6,background:"rgba(74,222,128,.1)",padding:"1px 7px",borderRadius:8,color:"var(--g)",fontStyle:"normal",fontWeight:600}}>{result.confidence}%</span>}
                     </div>
                   )}
-                  {result.description&&(
+                  {!result.needsPhoto&&result.description&&(
                     <div>
                       <div style={{fontSize:13,fontWeight:600,color:"var(--t2)",marginBottom:5}}>📋 Шинж тэмдэг</div>
                       <Fmt text={result.description} color="var(--t2)"/>
