@@ -120,8 +120,7 @@ function buildOpenAIBody(body) {
     : body.system;
   const hasImage = body.messages.some(m => Array.isArray(m.content) && m.content.some(b => b.type === "image"));
   // Production photo model is fixed independently of the Preview flag.
-  const productionPhoto = process.env.VERCEL_ENV === "production" && isDiseasePhoto(body);
-  const diseasePhoto = openAIPreview() && process.env.PLANTAI_BENCH_VISION === "gpt-5.4-mini" && isDiseasePhoto(body);
+  const productionPhoto = (process.env.VERCEL_ENV === "production" || openAIPreview()) && isDiseasePhoto(body);
   const input = body.messages.map(m => {
     if (typeof m.content === "string") return { role: m.role, content: m.content };
     if (m.role === "assistant") {
@@ -135,8 +134,7 @@ function buildOpenAIBody(body) {
   });
   if (input.includes(null)) return null;
   return {
-    model: productionPhoto ? OPENAI_PRODUCTION_DISEASE_MODEL
-      : diseasePhoto ? OPENAI_DISEASE_BENCH_MODEL : OPENAI_PILOT_MODEL,
+    model: productionPhoto ? OPENAI_PRODUCTION_DISEASE_MODEL : OPENAI_PILOT_MODEL,
     max_output_tokens: body.max_tokens,
     store: false,
     instructions: hasImage ? (instructions ? instructions + "\n" : "") + "Return exactly one JSON object." : instructions,
