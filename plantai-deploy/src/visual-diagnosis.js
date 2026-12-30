@@ -18,14 +18,14 @@ export const VISUAL_EVIDENCE_RULES = `
 - Лоолийн жимсний оройн илжрэл: ишний эсрэг буюу цэцгийн үзүүрийн хавтгай хонхойсон хар хүрэн хэсэг. Альтернариозын жимсний гэмтэл ишний үзүүрээс эхэлж болох тул байршлыг хоёуланг нь харуулсан тусдаа зураггүй үед таахгүй. tomato_fruit_pattern нь blossom_end_sunken эсвэл stem_end_lesion, эсвэл unclear; хоёуланг харсан бол tomato_fruit_two_views=true.
 - Байцааны Olpidium brassicae-ийн хар хөлийн үүсгэгчийг энгийн зурагнаас батлахгүй; ижил шинжтэй бусад үрслэгийн өвчнөөс лабораториор ялгана. Phoma blackleg-ийг Olpidium гэж бүү солих.
 - Усан үзмийн навчны цагаан өнгөр дангаараа гуалах, хуурамч гуалалтыг ялгахгүй. Хуурамч гуалахад навчны дээд талын тосорхог шар толбо ба яг тэр хэсгийн ар талын хөвсгөр цагаан өнгөр нийцнэ. Гуалахад жигд бус нунтаглаг саарал-цагаан өнгөр нийцнэ. Нэг талын зурагт таахгүй, нэг навчны дээд ба ар талыг тусад нь хүс. Зураг үнэхээр ижил навчны хоёр тал бол grape_both_sides=true. grape_pattern нь grape_downy_matching_sides, grape_powdery_pattern, эсвэл unclear байна.
-- Арвайн торон ба хүрээт толбожилт: толбоны дотор уртааш болон хөндлөн огтлолцсон бараан зураас тод байвал barley_leaf_pattern="intersecting_net", цайвар саарал голтой тод хүрэн захтай толбо байвал "pale_center_dark_margin"; эргэлзвэл unclear.
+- Арвайн торон ба хүрээт толбожилт: толбоны дотор уртааш болон хөндлөн огтлолцсон бараан зураас тод байвал barley_leaf_pattern="intersecting_net", цайвар саарал голтой тод хүрэн захтай толбо байвал "pale_center_dark_margin". Ижил навчийг бүтнээр нь болон тусдаа зурагтаар толбоны ойрын хэсгийг харуулж, ялгах шинж хоёуланд нь нийцсэн үед л barley_two_views=true. Хоёр өөр хэв маяг давхцсан бол unclear, barley_two_views=false, decision="needs_photo". Нэг зурагт торлог мэт харагдах нь дангаараа аль нэгийг нэрлэхэд хүрэлцэхгүй.
 - Төмсний булцууны цагираг эсвэл нуман үхжил нь дангаараа энгийн цахлай биш. potato_surface_pattern="rings_or_arcs" үед вирус зэрэг шалтгааныг лабораториор ялгах; тус тусдаа жигд бус үйсэн мэт барзгар хонхор/товгор тод харагдвал "irregular_corky_lesions"; эргэлзвэл unclear.
 - Рапсын жинхэнэ, хуурамч хөгцийг зөвхөн цагаан өнгөрөөр ялгахгүй. Хуурамч хөгц: ижил навчны дээд талын шаргал толботой яг тохирсон доод талын цайвар хөгц хоёр зурагт тод байвал rapeseed_mildew_pattern="downy_matching_sides"; жинхэнэ хөгц: навчны хоёр гадаргуу эсвэл навч ба ишний цагаан нунтаглаг өнгөр хоёр өөр зурагт тод нийцвэл rapeseed_mildew_pattern="powdery_surface_growth". Хоёр өөр зурагт үнэхээр ялгах шинж харагдсан бол rapeseed_mildew_two_views=true. Дан нэг зураг, өнгө, шарлалт дангаараа хангалтгүй; rapeseed_mildew_pattern="unclear", decision="needs_photo". Хамаарахгүй бол not_applicable.
 - Сонгины харуу ба хүзүүвчийн илжрэлийг хар өнгөөр нь бүү ялга. Харуу: навч эсвэл махлаг хайрсан дээр нарийн, урт, хөө мэт хар судал тод харагдвал onion_pattern="smut_streaks". Харуу гэж нэрлэхийн тулд ижил сонгины бүтэн зураг болон тэр судлыг тод харуулсан ойрын зураг тусдаа байх хэрэгтэй. Үүнийг үнэхээр харж байвал onion_smut_two_views=true. Хүзүүвчийн илжрэл: ялзрал хүзүүнээс эхэлж хайрсны завсар тархсан нь тод бөгөөд саарал хөгц эсвэл бөөгнөрсөн хар мөхлөг харагдвал onion_pattern="neck_centered_rot". Зөвхөн харласан хүзүү, дан хар мөхлөг, эсвэл зургийн өнцгөөс болж гэмтэл хаанаас эхэлснийг ялгахгүй бол onion_pattern="unclear", decision="needs_photo". Сонгинод хамаарахгүй бол onion_pattern="not_applicable". Зурагт харагдаагүй шинж болон үүсгэгчийн зүйлийг баталж бичихгүй.
 - Төмсний борлосон, унжсан, хатсан навч дангаараа фитофтор эсвэл цагирган илжрэлийг ялгахгүй. Ижил навчны дээд ба ар талын тусдаа зурагт жигд бус усархаг толбо болон яг тухайн толбоны ар талын захын цагаан өнгөр хоёулаа бодитоор харагдвал potato_pattern="late_blight_leaf_pair". Булцууны огтлолын дамжуулах эд дагасан шаргал хүрэн цагираг харагдвал potato_pattern="tuber_vascular_ring" гэж тэмдэглэ. Эргэлзээтэй эсвэл ганц навчны зураг бол potato_pattern="unclear", decision="needs_photo". Өөр таримал, өөр өвчний хувьд potato_pattern="not_applicable". Шинж тэмдгээс үүсгэгчийн зүйлийг батлахгүй.
 - Дараах visual_evidence объектыг JSON-д заавал оруул. "decision" нь candidate, no_visible_symptoms эсвэл needs_photo; "wheat_rust_pattern" нь scattered, parallel_stripes, stem_ragged, unclear эсвэл not_applicable; "layout_visible" болон "stem_rust_two_views" нь JSON boolean; "rust_candidate" нь leaf_rust, stripe_rust, stem_rust, uncertain эсвэл none байна. Нэг л утга сонго.`;
 
-export const VISUAL_EVIDENCE_SCHEMA = '{"decision":"needs_photo","photo_part":"unclear","wheat_rust_pattern":"not_applicable","layout_visible":false,"rust_candidate":"none","rust_sign":"unclear","stem_rust_two_views":false,"wheat_head_pattern":"not_applicable","wheat_head_two_views":false,"apple_surface":"not_applicable","apple_rot_two_views":false,"apple_fruit_two_views":false,"carrot_mold_pattern":"not_applicable","carrot_mold_two_views":false,"tomato_fruit_pattern":"not_applicable","tomato_fruit_two_views":false,"grape_both_sides":false,"grape_pattern":"unclear","onion_pattern":"not_applicable","onion_smut_two_views":false,"potato_pattern":"not_applicable","barley_leaf_pattern":"not_applicable","potato_surface_pattern":"not_applicable","rapeseed_mildew_pattern":"not_applicable","rapeseed_mildew_two_views":false,"observation":""}';
+export const VISUAL_EVIDENCE_SCHEMA = '{"decision":"needs_photo","photo_part":"unclear","wheat_rust_pattern":"not_applicable","layout_visible":false,"rust_candidate":"none","rust_sign":"unclear","stem_rust_two_views":false,"wheat_head_pattern":"not_applicable","wheat_head_two_views":false,"apple_surface":"not_applicable","apple_rot_two_views":false,"apple_fruit_two_views":false,"carrot_mold_pattern":"not_applicable","carrot_mold_two_views":false,"tomato_fruit_pattern":"not_applicable","tomato_fruit_two_views":false,"grape_both_sides":false,"grape_pattern":"unclear","onion_pattern":"not_applicable","onion_smut_two_views":false,"potato_pattern":"not_applicable","barley_leaf_pattern":"not_applicable","barley_two_views":false,"potato_surface_pattern":"not_applicable","rapeseed_mildew_pattern":"not_applicable","rapeseed_mildew_two_views":false,"observation":""}';
 
 export function normalizeDiagnosticType(type, pathogen) {
   // UMN Extension, Clubroot: https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/yard-and-garden-problems/clubroot
@@ -125,7 +125,7 @@ export function screenDiagnosis(prediction, crop, { distinctPhotos = 1 } = {}) {
     const terms=text+" "+String(prediction?.pathogen??"").toLowerCase();
     const white=/цагаан\s+ялзрал|white mold|sclerotinia/.test(terms);
     const gray=/саарал\s+ялзрал|gr[ae]y mold|botrytis/.test(terms);
-    if (white || gray) {
+    if (white || gray || (evidence?.decision==="needs_photo" && /хөвсгөр|хөгц|өнгөөр|өнгөр/.test(String(evidence?.observation??"")))) {
       const mark=white!==gray?(white?"white_cotton_black_sclerotia":"gray_sporulation"):null;
       if (!mark || distinctPhotos<2 || evidence?.decision!=="candidate" || evidence.carrot_mold_two_views!==true||evidence.carrot_mold_pattern!==mark||typeof evidence.observation!=="string"||!evidence.observation.trim()) return {status:"needs_photo",rust:false,followUp:"carrot_mold_views"};
       return {status:"syndrome",candidate:white?"carrot_white_mold":"carrot_gray_mold",observation:evidence.observation.trim()};
@@ -135,7 +135,7 @@ export function screenDiagnosis(prediction, crop, { distinctPhotos = 1 } = {}) {
     const terms=text+" "+String(prediction?.pathogen??"").toLowerCase();
     const blossom=/оройн\s+илжрэл|blossom.end.rot/.test(terms);
     const early=/альтернариоз|alternaria|early blight/.test(terms);
-    if (blossom||early) {
+    if (blossom||early || (evidence.decision==="needs_photo" && /толбо|харласан|хонхой/.test(String(evidence.observation??"")))) {
       const mark=blossom!==early?(blossom?"blossom_end_sunken":"stem_end_lesion"):null;
       if (!mark || distinctPhotos<2 || evidence.decision!=="candidate"||evidence.tomato_fruit_two_views!==true || evidence.tomato_fruit_pattern!==mark || typeof evidence.observation!=="string"||!evidence.observation.trim()) return {status:"needs_photo",rust:false,followUp:"tomato_fruit_ends"};
       return {status:"syndrome",candidate:blossom?"tomato_blossom_end":"tomato_early_blight",observation:evidence.observation.trim()};
@@ -147,7 +147,7 @@ export function screenDiagnosis(prediction, crop, { distinctPhotos = 1 } = {}) {
     const scald=/хүрээт\s+толбожилт|scald|rhynchosporium/.test(terms);
     if (net || scald) {
       const mark=net!==scald?(net?"intersecting_net":"pale_center_dark_margin"):null;
-      if (!mark || evidence?.photo_part!=="leaf" || evidence.decision!=="candidate" || evidence.barley_leaf_pattern!==mark || typeof evidence.observation!=="string" || !evidence.observation.trim())
+      if (!mark || distinctPhotos < 2 || evidence?.photo_part!=="leaf" || evidence.decision!=="candidate" || evidence.barley_two_views!==true || evidence.barley_leaf_pattern!==mark || typeof evidence.observation!=="string" || !evidence.observation.trim())
         return {status:"needs_photo",rust:false,followUp:"barley_leaf_detail"};
       return {status:"syndrome",candidate:net?"barley_net_blotch":"barley_scald",observation:evidence.observation.trim()};
     }
@@ -170,6 +170,7 @@ export function screenDiagnosis(prediction, crop, { distinctPhotos = 1 } = {}) {
   if (rustCrop && hasRustSign && evidence?.wheat_rust_pattern === "stem_ragged" && ["stem","stem_base"].includes(evidence.photo_part)) {
     return {status:"needs_photo",rust:false,followUp:"wheat_stem_views"};
   }
+  if (crop==="apple" && evidence?.photo_part==="fruit" && evidence.decision==="needs_photo" && /толбо|илжрэл|товруу|гэмт/.test(String(evidence.observation??""))) return {status:"needs_photo",rust:false,followUp:"apple_fruit_views"};
   if (evidence?.decision === "needs_photo") return { status: "needs_photo", rust: Boolean(rust && hasRustSign) };
   // Several fungi cause visually similar powdery mildew on cucumber.
   // A photos-only scan identifies the syndrome, not the fungal species.
@@ -235,7 +236,7 @@ const photoGuidance = Object.freeze({
   carrot_mold_views:["Цагаан ба саарал хөгцний өнгө төстэй тул өнгөөр дангаар ялгахгүй.","Ижил үндэсний бүтэн болон хөгцний ойрын зураг авч, үүсгэгчийг шаардлагатай бол лабораториор баталгаажуулна уу."],
   tomato_fruit_ends:["Жимсний хар хонхор толбыг зөвхөн харагдсан өнгөөр ялгахгүй. Ишний ба цэцгийн үзүүрийг ялгах шаардлагатай.","Ижил жимсний ишний үзүүр болон эсрэг цэцгийн үзүүрийн зураг нэмээрэй."],
   apple_fruit_views:["Хуурай барзгар хэсэг нь цахлай болон бусад гэмтэлтэй төстэй. Нэг өнцгөөс батлахгүй.","Ижил жимсийг бүтнээр нь болон гэмтлийг ойроос харуулсан өөр зураг нэмээрэй."],
-  barley_leaf_detail:["Торон болон хүрээт толбыг бор өнгөөр дангаар ялгахгүй.","Ижил навчны толбоны төв ба хүрээг ойроос, навчийг бүтнээр харуулсан зураг нэмээрэй."],
+  barley_leaf_detail:["Торон болон хүрээт толбыг бор өнгөөр дангаар ялгахгүй.","Ижил навчны толбоны төв ба хүрээний ойрын зураг, мөн бүтэн навчны тусдаа зураг нэмээрэй."],
   potato_surface_ring:["Булцууны цагираг эсвэл нумархуу гэмтлийг цахлай, вирус гэж зөвхөн зургаар батлахгүй.","Булцууны бүтэн болон гэмтлийн ойрын зураг, шаардлагатай бол огтлол, лабораторийн шинжилгээ хэрэгтэй."],
   potato_tuber_detail:["Булцууны өнгө хувирал цагирган илжрэлийг дангаар батлахгүй.","Булцууны хөндлөн огтлолыг тод харуулж, лабораториор баталгаажуулна уу."],
   rapeseed_mildew_views:["Цайвар өнгөр дангаараа рапсын жинхэнэ ба хуурамч хөгцийг ялгахад хүрэлцэхгүй.","Ижил навчны дээд, доод талыг ойроос харуулж, ишинд өнгөр байгаа эсэхийг шалгана уу."],
