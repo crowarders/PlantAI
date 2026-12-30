@@ -282,11 +282,12 @@ test("rapeseed powdery/downy lookalikes cannot be named from one surface; two co
 test("net blotch vs scald evidence checks preserve correct matches and reject contradictory ones",()=>{
  const p={disease_name:"Торон толбожилт",visual_evidence:{decision:"candidate",photo_part:"leaf",observation:"Сунасан толбо цайвар төвтэй."}};
  assert.equal(buildPhotoDiagnosis(p,"barley",{part:"leaf"}).followUp,"barley_leaf_detail");
- const net={...p,visual_evidence:{...p.visual_evidence,barley_leaf_pattern:"intersecting_net"}};
- assert.equal(buildPhotoDiagnosis(net,"barley",{part:"leaf"}).disease_name,"Арвайн торон толбожилт сэжигтэй");
+ const net={...p,visual_evidence:{...p.visual_evidence,barley_leaf_pattern:"intersecting_net",barley_two_views:true}};
+ assert.equal(buildPhotoDiagnosis(net,"barley",{part:"leaf"}).needsPhoto,true);
+ assert.equal(buildPhotoDiagnosis(net,"barley",{part:"leaf",distinctPhotos:2}).disease_name,"Арвайн торон толбожилт сэжигтэй");
  const scald={...net,disease_name:"Хүрээт толбожилт",visual_evidence:{...net.visual_evidence,barley_leaf_pattern:"pale_center_dark_margin"}};
- assert.equal(buildPhotoDiagnosis(scald,"barley",{part:"leaf"}).disease_name,"Арвайн хүрээт толбожилт сэжигтэй");
- assert.equal(buildPhotoDiagnosis({...scald,disease_name:"Торон толбожилт"},"barley",{part:"leaf"}).needsPhoto,true);
+ assert.equal(buildPhotoDiagnosis(scald,"barley",{part:"leaf",distinctPhotos:2}).disease_name,"Арвайн хүрээт толбожилт сэжигтэй");
+ assert.equal(buildPhotoDiagnosis({...scald,disease_name:"Торон толбожилт"},"barley",{part:"leaf",distinctPhotos:2}).needsPhoto,true);
 });
 test("PVY-ring lookalike cannot pass as common scab; obvious corky lesion can be provisional",()=>{
  const p={disease_name:"Энгийн цахлай",visual_evidence:{decision:"candidate",photo_part:"tuber",observation:"Цагираг маягийн бор толбо.",potato_surface_pattern:"rings_or_arcs"}};
@@ -328,4 +329,16 @@ test("one apple fruit photo cannot pass as scab; preserve leaf scab and two-view
 test("cabbage Olpidium blackfoot cannot be confirmed on a generic photograph",()=>{
  const p={disease_name:"Хар хөл",pathogen:"Olpidium brassicae",visual_evidence:{decision:"candidate",photo_part:"stem_base",observation:"Ишний уг харласан."}};
  const x=buildPhotoDiagnosis(p,"cabbage",{part:"stem_base"});assert.equal(x.followUp,"cabbage_collar_lab");assert.match(x.nextPhoto,/лабораторид/);assert.equal(x.treatment,"");
+});
+
+test("live scald error remains withheld even if one photo model hallucinates intersecting net pattern",()=>{
+ const p={disease_name:"Торон толбожилт",visual_evidence:{decision:"candidate",photo_part:"leaf",observation:"Цайвар голтой бараан хүрээтэй толбо, зарим торон дүрс.",barley_leaf_pattern:"intersecting_net",barley_two_views:true}};
+ const x=buildPhotoDiagnosis(p,"barley",{part:"leaf",distinctPhotos:1});
+ assert.equal(x.followUp,"barley_leaf_detail");assert.equal(x.needsPhoto,true);
+});
+test("abstention on fruit or carrot mold gets a targeted instruction without naming disease",()=>{
+ const carrier={decision:"needs_photo",photo_part:"fruit",observation:"Дугуйдуу бараан толбо."};
+ assert.equal(buildPhotoDiagnosis({visual_evidence:carrier},"tomato",{part:"fruit"}).followUp,"tomato_fruit_ends");
+ assert.equal(buildPhotoDiagnosis({visual_evidence:carrier},"apple",{part:"fruit"}).followUp,"apple_fruit_views");
+ assert.equal(buildPhotoDiagnosis({visual_evidence:{...carrier,photo_part:"root",observation:"Хөвсгөр хөгц."}},"carrot",{part:"root"}).followUp,"carrot_mold_views");
 });
