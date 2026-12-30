@@ -158,6 +158,7 @@ test("only exposed spore masses support a provisional wheat loose-smut label", (
   const report = {decision:"candidate",wheat_head_pattern:"exposed_black_spore_mass",observation:"Үрийн оронд хар нунтаглаг бөөгнөрөл."};
   assert.equal(check(smut,report).candidate,"wheat_loose_smut");
   assert.equal(check(smut,{...report,wheat_head_pattern:"unclear"}).status,"needs_photo");
+  assert.equal(check({disease_name:"Түрүүний харуу"},{...report,wheat_head_pattern:"unclear"}).status,"needs_photo");
   assert.equal(check({disease_name:"Битүү харуу",pathogen:"Tilletia caries"},report).status,"unchanged");
   assert.equal(screenDiagnosis({disease_name:"Фузариоз",pathogen:"Fusarium spp."},"wheat").status,"unchanged");
 });
@@ -175,8 +176,8 @@ test("user-selected head photo cannot yield an eyespot diagnosis even if the mod
 test("a plausible supported photo label is only provisional and cannot inherit a model's percentage or treatment",()=>{
   const p = {disease_name:"Цахлай",pathogen:"Venturia inaequalis",confidence:100,severity:"critical",treatment:"Unverified dose",
     details:"Invented detail",description:"Invented description",visual_evidence:{decision:"candidate",photo_part:"fruit",
-      apple_surface:"scab_like",observation:"Жимсэн дээр хуурай барзгар толбо."}};
-  const a = buildPhotoDiagnosis(p,"apple",{part:"fruit"});
+      apple_surface:"scab_like",apple_fruit_two_views:true,observation:"Жимсэн дээр хуурай барзгар толбо."}};
+  const a = buildPhotoDiagnosis(p,"apple",{part:"fruit",distinctPhotos:2});
   assert.equal(a.disease_name,"Алимны цахлай сэжигтэй");
   assert.equal(a.provisional,true);
   assert.equal(a.description,p.visual_evidence.observation);
@@ -208,4 +209,123 @@ test("confirmed wheat part and structured visible signs can suggest a disease wi
   assert.equal(buildPhotoDiagnosis(b,"wheat",{part:"unclear"}).needsPhoto,true);
   const smut={...b,visual_evidence:{decision:"candidate",photo_part:"head",observation:"Үрийн оронд ил хар нунтаглаг бөөгнөрөл.",wheat_head_pattern:"exposed_black_spore_mass",rust_candidate:"none"}};
   assert.equal(buildPhotoDiagnosis(smut,"wheat",{part:"head"}).disease_name,"Буудайн тоост харуу сэжигтэй");
+  assert.equal(buildPhotoDiagnosis(smut,"wheat").disease_name,"Буудайн тоост харуу сэжигтэй");
+  assert.equal(buildPhotoDiagnosis(smut,"wheat",{part:"leaf"}).needsPhoto,true);
+});
+
+test("dark material inside retained glumes explains uncertainty instead of returning loose smut",()=>{
+  const prediction={disease_name:"Тоост харуу",pathogen:"Ustilago tritici",treatment:"Unverified dose",
+    visual_evidence:{decision:"needs_photo",photo_part:"head",wheat_head_pattern:"dark_material_inside_glumes",
+      observation:"Хэвээр байгаа хайрсны завсар хар хэсэг байна."}};
+  for(const decision of ["needs_photo","candidate"]){
+    const p={...prediction,visual_evidence:{...prediction.visual_evidence,decision}};
+    const result=buildPhotoDiagnosis(p,"wheat");
+    assert.equal(result.disease_name,"Түрүүний хайрсны завсар харласан байна");
+    assert.equal(result.followUp,"wheat_glume_detail");
+    assert.equal(result.needsPhoto,true);
+    assert.equal(result.treatment,"");
+    assert.match(result.why,/тоост харууны сонгодог шинж биш/);
+    assert.match(result.nextPhoto,/Ижил зургийг дахин оруулах шаардлагагүй/);
+  }
+  const other=buildPhotoDiagnosis(prediction,"barley");
+  assert.notEqual(other.followUp,"wheat_glume_detail");
+  const unclear=buildPhotoDiagnosis({...prediction,visual_evidence:{...prediction.visual_evidence,wheat_head_pattern:"unclear"}},"wheat");
+  assert.equal(unclear.followUp,"wheat_head_views");
+  assert.equal(unclear.description,prediction.visual_evidence.observation);
+});
+
+test("photo follow-ups explain the reason and offer an actionable next step",()=>{
+  const sample={disease_name:"",visual_evidence:{decision:"needs_photo",photo_part:"leaf",
+    observation:"Навч дээр тархсан цайвар толбо."}};
+  const generic=buildPhotoDiagnosis(sample,"wheat");
+  assert.equal(generic.description,sample.visual_evidence.observation);
+  assert.match(generic.why,/ялгах шинж/);
+  assert.match(generic.nextPhoto,/гэмтсэн хэсгийг/i);
+  const mismatch=buildPhotoDiagnosis(sample,"wheat",{part:"head"});
+  assert.equal(mismatch.followUp,"part_mismatch");
+  assert.equal(mismatch.description,"");
+  assert.match(mismatch.nextPhoto,/одоогийн зургаараа/);
+  const clear=buildPhotoDiagnosis({...sample,visual_evidence:{...sample.visual_evidence,decision:"no_visible_symptoms"}},"wheat");
+  assert.match(clear.why,/эрүүл гэсэн баталгаа биш/);
+  assert.equal(clear.description,"");
+});
+
+test("no visible damage has a distinct observation heading but never confirms health or recommends treatment",()=>{
+  const result=buildPhotoDiagnosis({disease_name:"Эрүүл",visual_evidence:{decision:"no_visible_symptoms",photo_part:"leaf",observation:"Шинж харагдахгүй."}},"wheat",{part:"leaf"});
+  assert.equal(result.disease_name,"Зурагт гэмтлийн тод шинж харагдсангүй");
+  assert.equal(result.needsPhoto,true);
+  assert.equal(result.followUp,"no_visible_symptoms");
+  assert.match(result.why,/эрүүл гэсэн баталгаа биш/);
+  assert.equal(result.treatment,"");
+  const unknown=buildPhotoDiagnosis({visual_evidence:{decision:"needs_photo",photo_part:"leaf",observation:"Бүдэг зураг."}},"wheat",{part:"leaf"});
+  assert.equal(unknown.disease_name,"Онош тодорхойгүй");
+});
+
+test("wheat stem-rust like evidence must request stem not leaf even when model leaves the name blank",()=>{
+ const p={disease_name:"Зэв",visual_evidence:{decision:"needs_photo",photo_part:"stem",rust_candidate:"uncertain",rust_sign:"pigmented_pustules",wheat_rust_pattern:"stem_ragged",observation:"Ишний сэмэрхий ирмэгтэй төвгөр."}};
+ const x=buildPhotoDiagnosis(p,"wheat",{part:"stem"});
+ assert.equal(x.followUp,"wheat_stem_views");assert.match(x.nextPhoto,/ишийг/);
+});
+test("rapeseed powdery/downy lookalikes cannot be named from one surface; two concordant views allow provisional only",()=>{
+ const p={disease_name:"Жинхэнэ хөгц",visual_evidence:{decision:"candidate",photo_part:"leaf",observation:"Саарал цагаан өнгөр, шаргал хэсэг."}};
+ assert.equal(buildPhotoDiagnosis(p,"rapeseed",{part:"leaf"}).followUp,"rapeseed_mildew_views");
+ let powdery={...p,visual_evidence:{...p.visual_evidence,rapeseed_mildew_pattern:"powdery_surface_growth",rapeseed_mildew_two_views:true}};
+ assert.equal(buildPhotoDiagnosis(powdery,"rapeseed",{part:"leaf",distinctPhotos:1}).needsPhoto,true);
+ assert.equal(buildPhotoDiagnosis(powdery,"rapeseed",{part:"leaf",distinctPhotos:2}).disease_name,"Рапсын жинхэнэ хөгц сэжигтэй");
+ let downy={...powdery,disease_name:"Хуурамч хөгц",visual_evidence:{...powdery.visual_evidence,rapeseed_mildew_pattern:"downy_matching_sides"}};
+ assert.equal(buildPhotoDiagnosis(downy,"rapeseed",{part:"leaf",distinctPhotos:2}).disease_name,"Рапсын хуурамч хөгц сэжигтэй");
+ assert.equal(buildPhotoDiagnosis({...downy,disease_name:"Жинхэнэ хөгц"},"rapeseed",{part:"leaf",distinctPhotos:2}).needsPhoto,true);
+ const blackleg=buildPhotoDiagnosis({disease_name:"Хар хөлт өвчин",visual_evidence:{decision:"candidate",photo_part:"leaf",observation:"Бор толбо дотор жижиг хар цэгүүд.",rapeseed_mildew_pattern:"not_applicable"}},"rapeseed",{part:"leaf"});
+ assert.equal(blackleg.disease_name,"Хар хөлт өвчин сэжигтэй");
+});
+
+test("net blotch vs scald evidence checks preserve correct matches and reject contradictory ones",()=>{
+ const p={disease_name:"Торон толбожилт",visual_evidence:{decision:"candidate",photo_part:"leaf",observation:"Сунасан толбо цайвар төвтэй."}};
+ assert.equal(buildPhotoDiagnosis(p,"barley",{part:"leaf"}).followUp,"barley_leaf_detail");
+ const net={...p,visual_evidence:{...p.visual_evidence,barley_leaf_pattern:"intersecting_net"}};
+ assert.equal(buildPhotoDiagnosis(net,"barley",{part:"leaf"}).disease_name,"Арвайн торон толбожилт сэжигтэй");
+ const scald={...net,disease_name:"Хүрээт толбожилт",visual_evidence:{...net.visual_evidence,barley_leaf_pattern:"pale_center_dark_margin"}};
+ assert.equal(buildPhotoDiagnosis(scald,"barley",{part:"leaf"}).disease_name,"Арвайн хүрээт толбожилт сэжигтэй");
+ assert.equal(buildPhotoDiagnosis({...scald,disease_name:"Торон толбожилт"},"barley",{part:"leaf"}).needsPhoto,true);
+});
+test("PVY-ring lookalike cannot pass as common scab; obvious corky lesion can be provisional",()=>{
+ const p={disease_name:"Энгийн цахлай",visual_evidence:{decision:"candidate",photo_part:"tuber",observation:"Цагираг маягийн бор толбо.",potato_surface_pattern:"rings_or_arcs"}};
+ assert.equal(buildPhotoDiagnosis(p,"potato",{part:"tuber"}).followUp,"potato_surface_ring");
+ const scab={...p,visual_evidence:{...p.visual_evidence,observation:"Үйсэн мэт жигд бус хонхор.",potato_surface_pattern:"irregular_corky_lesions"}};
+ assert.equal(buildPhotoDiagnosis(scab,"potato",{part:"tuber"}).disease_name,"Энгийн цахлай сэжигтэй");
+});
+test("unknown potatoes and onions do not receive unrelated specific differential",()=>{
+ const potato=buildPhotoDiagnosis({visual_evidence:{decision:"needs_photo",photo_part:"tuber",potato_pattern:"unclear",observation:"Хуурай хэсэг."}},"potato",{part:"tuber"});
+ assert.notEqual(potato.followUp,"potato_leaf_and_tuber");
+ const onion=buildPhotoDiagnosis({visual_evidence:{decision:"needs_photo",photo_part:"bulb",onion_pattern:"unclear",observation:"Ёроол борлосон."}},"onion",{part:"bulb"});
+ assert.notEqual(onion.followUp,"onion_neck_and_leaf");
+});
+
+test("carrot gray/white mold confusion cannot be named on one image; matched evidence pairs can produce provisional name",()=>{
+ const p={disease_name:"Цагаан ялзрал",visual_evidence:{decision:"candidate",photo_part:"root",observation:"Хөвсгөр хөгц."}};
+ assert.equal(buildPhotoDiagnosis(p,"carrot",{part:"root"}).followUp,"carrot_mold_views");
+ const white={...p,visual_evidence:{...p.visual_evidence,carrot_mold_pattern:"white_cotton_black_sclerotia",carrot_mold_two_views:true}};
+ assert.equal(buildPhotoDiagnosis(white,"carrot",{part:"root",distinctPhotos:2}).disease_name,"Луувангийн цагаан ялзрал сэжигтэй");
+ const gray={...white,disease_name:"Саарал ялзрал",visual_evidence:{...white.visual_evidence,carrot_mold_pattern:"gray_sporulation"}};
+ assert.equal(buildPhotoDiagnosis(gray,"carrot",{part:"root",distinctPhotos:2}).disease_name,"Луувангийн саарал ялзрал сэжигтэй");
+ assert.equal(buildPhotoDiagnosis({...gray,disease_name:"Цагаан ялзрал"},"carrot",{part:"root",distinctPhotos:2}).needsPhoto,true);
+});
+test("tomato blossom end or stem end location requires two views and no inferred infectious label",()=>{
+ const p={disease_name:"Альтернариоз",visual_evidence:{decision:"candidate",photo_part:"fruit",observation:"Хар хонхойсон дугуй толбо."}};
+ assert.equal(buildPhotoDiagnosis(p,"tomato",{part:"fruit"}).followUp,"tomato_fruit_ends");
+ const a={...p,disease_name:"Оройн илжрэл",visual_evidence:{...p.visual_evidence,tomato_fruit_pattern:"blossom_end_sunken",tomato_fruit_two_views:true}};
+ assert.equal(buildPhotoDiagnosis(a,"tomato",{part:"fruit",distinctPhotos:2}).disease_name,"Лоолийн оройн илжрэл сэжигтэй");
+ assert.equal(buildPhotoDiagnosis({...a,disease_name:"Альтернариоз"},"tomato",{part:"fruit",distinctPhotos:2}).needsPhoto,true);
+});
+test("one apple fruit photo cannot pass as scab; preserve leaf scab and two-view fruit evidence",()=>{
+ const p={disease_name:"Цахлай",visual_evidence:{decision:"candidate",photo_part:"fruit",apple_surface:"scab_like",observation:"Хуурай барзгар толбо."}};
+ assert.equal(buildPhotoDiagnosis(p,"apple",{part:"fruit"}).followUp,"apple_fruit_views");
+ const fruit={...p,visual_evidence:{...p.visual_evidence,apple_fruit_two_views:true}};
+ assert.equal(buildPhotoDiagnosis(fruit,"apple",{part:"fruit",distinctPhotos:2}).disease_name,"Алимны цахлай сэжигтэй");
+ const leaf={...p,visual_evidence:{...p.visual_evidence,photo_part:"leaf"}};
+ assert.equal(buildPhotoDiagnosis(leaf,"apple",{part:"leaf"}).disease_name,"Алимны цахлай сэжигтэй");
+});
+test("cabbage Olpidium blackfoot cannot be confirmed on a generic photograph",()=>{
+ const p={disease_name:"Хар хөл",pathogen:"Olpidium brassicae",visual_evidence:{decision:"candidate",photo_part:"stem_base",observation:"Ишний уг харласан."}};
+ const x=buildPhotoDiagnosis(p,"cabbage",{part:"stem_base"});assert.equal(x.followUp,"cabbage_collar_lab");assert.match(x.nextPhoto,/лабораторид/);assert.equal(x.treatment,"");
 });

@@ -339,18 +339,18 @@ test("Anthropic алдаа буцаасан хүсэлт хязгаарт тоо
   assert.equal((await call({ headers: h, body: goodBody() })).statusCode, 429);
 });
 
-test("the comparison model is fixed and used only for Preview's plant-disease image workflow", async () => {
+test("the same production disease model is fixed for Preview disease photos, other workflows unchanged", async () => {
   setPilot();
   upstream.body = completed('{"visual_evidence":{"decision":"needs_photo"}}');
   const system = "Зураг дээрх ургамлын гэмтлийг Монголоор ажиглаж, зөвхөн нэг JSON объект буцаа.";
   const messages = [{role:"user",content:[photo(),{type:"text",text:"Хэсэг: Навч."}]}];
   const normal = await call({headers:await bearer(),body:{...goodBody(),system,messages}});
-  assert.equal(normal.body.model,OPENAI_PILOT_MODEL);
+  assert.equal(normal.body.model,"gpt-6-luna");
   process.env.PLANTAI_BENCH_VISION="gpt-5.4-mini";
   const comparison = await call({headers:await bearer(),body:{...goodBody(),system,messages}});
   assert.equal(comparison.statusCode,200);
-  assert.equal(calls[1].body.model,OPENAI_DISEASE_BENCH_MODEL);
-  assert.equal(comparison.body.model,OPENAI_DISEASE_BENCH_MODEL);
+  assert.equal(calls[1].body.model,"gpt-6-luna");
+  assert.equal(comparison.body.model,"gpt-6-luna");
   assert.equal(calls[1].body.store,false);
   const regular = await call({headers:await bearer(),body:{...goodBody(),system:"Ургамлын хортон шавжийг тань.",messages}});
   assert.equal(regular.body.model,OPENAI_PILOT_MODEL);
